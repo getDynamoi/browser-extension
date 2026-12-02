@@ -1,105 +1,115 @@
-import type { ItemType, LookupTarget } from "./target";
+import { Effect, Schema } from "effect";
+import { HttpClient } from "effect/http";
+import { ItemTypeSchema, type LookupTarget } from "./target";
 
 /** Audio analysis of the page's own track version; values 0..1 except bpm. */
-export type Sound = {
-	bpm: number;
-	danceability: number;
-	energy: number;
-	/** Pitch class 0 (C) to 11 (B). */
-	key: number;
-	/** 1 major, 0 minor. */
-	mode: 0 | 1;
-	valence: number;
-};
-
-export type PlaylistReach = {
-	asOf: string;
-	count: number;
-	editorial: number;
-};
-
-/** Lead-artist block, fetched after the release so the core facts render first. */
-export type ArtistProfile = {
-	country: string | null;
-	genres: string[];
-	listenersAsOf: string | null;
-	monthlyListeners: number | null;
-	name: string;
-	topCities: Array<{ city: string; country: string; listeners: number }>;
-};
-
-export type Release = {
-	/** Opaque key for the artist block request; null when no artist is matched. */
-	artistKey?: string | null;
-	artists: string[];
-	distributor?: string | null;
-	durationSec?: number | null;
-	explicit?: boolean | null;
-	playlists?: PlaylistReach | null;
-	pLine?: string | null;
-	producers?: string[];
-	sound?: Sound | null;
-	totalTracks?: number | null;
-	isrc: string | null;
-	itemType: ItemType;
-	label: string | null;
-	links: Array<{ service: string; url: string }>;
-	name: string | null;
-	releaseDate: string | null;
-	upc: string | null;
-};
-
-export type LookupResult =
-	| { status: "found"; release: Release }
-	| { status: "not_found" | "limited" | "unavailable" | "offline" };
-
+const SoundSchema = Schema.Struct({
+	bpm: Schema.Number,
+	danceability: Schema.Number,
+	energy: Schema.Number,
+	key: Schema.Number,
+	mode: Schema.Literals([0, 1]),
+	valence: Schema.Number,
+});
+export type Sound = typeof SoundSchema.Type;
+const PlaylistReachSchema = Schema.Struct({
+	asOf: Schema.String,
+	count: Schema.Number,
+	editorial: Schema.Number,
+});
+const ArtistProfileSchema = Schema.Struct({
+	country: Schema.NullOr(Schema.String),
+	genres: Schema.Array(Schema.String),
+	listenersAsOf: Schema.NullOr(Schema.String),
+	monthlyListeners: Schema.NullOr(Schema.Number),
+	name: Schema.String,
+	topCities: Schema.Array(
+		Schema.Struct({ city: Schema.String, country: Schema.String, listeners: Schema.Number }),
+	),
+});
+const ReleaseSchema = Schema.Struct({
+	artistKey: Schema.optionalKey(Schema.NullOr(Schema.String)),
+	artists: Schema.Array(Schema.String),
+	distributor: Schema.optionalKey(Schema.NullOr(Schema.String)),
+	durationSec: Schema.optionalKey(Schema.NullOr(Schema.Number)),
+	explicit: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
+	playlists: Schema.optionalKey(Schema.NullOr(PlaylistReachSchema)),
+	pLine: Schema.optionalKey(Schema.NullOr(Schema.String)),
+	producers: Schema.optionalKey(Schema.Array(Schema.String)),
+	sound: Schema.optionalKey(Schema.NullOr(SoundSchema)),
+	totalTracks: Schema.optionalKey(Schema.NullOr(Schema.Number)),
+	isrc: Schema.NullOr(Schema.String),
+	itemType: ItemTypeSchema,
+	label: Schema.NullOr(Schema.String),
+	links: Schema.Array(Schema.Struct({ service: Schema.String, url: Schema.String })),
+	name: Schema.NullOr(Schema.String),
+	releaseDate: Schema.NullOr(Schema.String),
+	upc: Schema.NullOr(Schema.String),
+});
+export type Release = typeof ReleaseSchema.Type;
+export const LookupResultSchema = Schema.Union([
+	Schema.Struct({ status: Schema.Literal("found"), release: ReleaseSchema }),
+	Schema.Struct({ status: Schema.Literals(["not_found", "limited", "unavailable", "offline"]) }),
+]);
+export const ArtistResultSchema = Schema.Union([
+	Schema.Struct({ status: Schema.Literal("found"), artist: ArtistProfileSchema }),
+	Schema.Struct({ status: Schema.Literal("none") }),
+]);
 const API_URL =
 	import.meta.env.MODE === "development"
 		? "http://localhost:3000/api/dynamoi-extension"
 		: "https://dynamoi.com/api/dynamoi-extension";
-
 const LOOKUP_TIMEOUT_MS = 12_000;
 
-export type ArtistResult = { status: "found"; artist: ArtistProfile } | { status: "none" };
-
-export async function fetchArtist(artistKey: string): Promise<ArtistResult> {
-	try {
-		const response = await fetch(
+export const fetchArtist = Effect.fn("extension.fetchArtist")(
+	function* (artistKey: string) {
+		const client = yield* HttpClient.HttpClient;
+		const response = yield* client.get(
 			`${API_URL}?section=artist&artist=${encodeURIComponent(artistKey)}`,
-			{ signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) },
 		);
-		if (!response.ok) return { status: "none" };
-		const body: { data?: ArtistProfile } | null = await response.json();
-		return body?.data ? { artist: body.data, status: "found" } : { status: "none" };
-	} catch {
-		return { status: "none" };
-	}
-}
+		if (response.status < 200 || response.status >= 300) return { status: "none" } as const;
+		const body = yield* response.json.pipe(
+			Effect.flatMap(Schema.decodeUnknownEffect(Schema.Struct({ data: ArtistProfileSchema }))),
+		);
+		return { status: "found", artist: body.data } as const;
+	},
+	(effect) =>
+		effect.pipe(
+			Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+			Effect.timeout(LOOKUP_TIMEOUT_MS),
+			Effect.orElseSucceed(() => ({ status: "none" }) as const),
+		),
+);
 
-export async function fetchRelease(target: LookupTarget): Promise<LookupResult> {
-	const query =
-		target.by === "spotify"
-			? `itemType=${target.itemType}&id=${encodeURIComponent(target.value)}`
-			: `code=${encodeURIComponent(target.value)}`;
-	let response: Response;
-	try {
-		response = await fetch(`${API_URL}?${query}`, {
-			signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
-		});
-	} catch {
-		return { status: navigator.onLine ? "unavailable" : "offline" };
-	}
-	if (response.status === 404) return { status: "not_found" };
-	if (response.status === 429) return { status: "limited" };
-	if (!response.ok) return { status: "unavailable" };
-	let body: { data?: Release } | null;
-	try {
-		body = await response.json();
-	} catch {
-		// A malformed body is reported to the user as a temporary outage.
-		return { status: "unavailable" };
-	}
-	return body?.data
-		? { release: body.data, status: "found" }
-		: { status: "unavailable" };
-}
+export const fetchRelease = Effect.fn("extension.fetchRelease")(
+	function* (target: LookupTarget) {
+		const query =
+			target.by === "spotify"
+				? `itemType=${target.itemType}&id=${encodeURIComponent(target.value)}`
+				: `code=${encodeURIComponent(target.value)}`;
+		const client = yield* HttpClient.HttpClient;
+		const response = yield* client.get(`${API_URL}?${query}`);
+		if (response.status === 404) return { status: "not_found" } as const;
+		if (response.status === 429) return { status: "limited" } as const;
+		if (response.status < 200 || response.status >= 300) return { status: "unavailable" } as const;
+		const body = yield* response.json.pipe(
+			Effect.flatMap(Schema.decodeUnknownEffect(Schema.Struct({ data: ReleaseSchema }))),
+			Effect.orElseSucceed(() => null),
+		);
+		return body
+			? ({ status: "found", release: body.data } as const)
+			: ({ status: "unavailable" } as const);
+	},
+	(effect) =>
+		effect.pipe(
+			Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+			Effect.timeout(LOOKUP_TIMEOUT_MS),
+			Effect.orElseSucceed(
+				() =>
+					({
+						status:
+							typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "unavailable",
+					}) as const,
+			),
+		),
+);

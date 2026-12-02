@@ -1,46 +1,55 @@
-import { browser } from "../lib/browser";
-import { button, element, type View } from "../lib/dom";
+import { Layer, Match, Schema, Stream } from "effect";
+import { Command, Component, Subscription, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { siteAccessChanges } from "../lib/browser-sdk";
 import { t } from "../lib/i18n";
-
-const origins = ["https://open.spotify.com/*", "https://dynamoi.com/*"];
-
+import { ReadAccess, RequestAccess } from "../lib/ui-services";
+const Message = UiSchema.TaggedEnum({
+	Changed: {},
+	Read: { granted: Schema.Boolean },
+	Requested: {},
+});
 /** Firefox hosts can be withheld at install or revoked later. */
-export default function SiteAccess(): View {
-	const node = element("section", "mt-5");
-	node.setAttribute("aria-label", t("firefoxAccessTitle"));
-	node.hidden = true;
-	let disposed = false;
-	const description = element(
-		"p",
-		"text-body text-muted",
-		t("firefoxAccessBody"),
-	);
-	const request = button(
-		"kbd-focus mt-3 min-h-11 cursor-pointer rounded-sm bg-ember px-4 text-body font-semibold text-ink hover:bg-ember-hi",
-		t("firefoxAccessTitle"),
-		() => {
-			void browser.permissions
-				.request({ origins })
-				.then(setGranted, () => setGranted(false));
-		},
-	);
-	function setGranted(granted: boolean) {
-		if (disposed) return;
-		node.hidden = granted;
-		if (granted) node.replaceChildren();
-		else node.replaceChildren(description, request);
-	}
-	const refresh = () =>
-		void browser.permissions.contains({ origins }).then(setGranted);
-	refresh();
-	browser.permissions.onAdded.addListener(refresh);
-	browser.permissions.onRemoved.addListener(refresh);
-	return {
-		element: node,
-		dispose() {
-			disposed = true;
-			browser.permissions.onAdded.removeListener(refresh);
-			browser.permissions.onRemoved.removeListener(refresh);
-		},
-	};
-}
+const SiteAccess = Html.component({
+	name: "ExtensionSiteAccess",
+	model: Schema.Struct({ granted: Schema.NullOr(Schema.Boolean) }),
+	message: Message,
+})
+	.make({
+		init: ($) =>
+			$.set({ granted: null }).run(
+				ReadAccess.make().pipe(Command.map((granted) => Message.Read({ granted }))),
+			),
+		update: ($, message) =>
+			Match.valueTags(message, {
+				Changed: () =>
+					$.run(ReadAccess.make().pipe(Command.map((granted) => Message.Read({ granted })))),
+				Read: ({ granted }) => $.evolve({ granted }),
+				Requested: () =>
+					$.run(RequestAccess.make().pipe(Command.map((granted) => Message.Read({ granted })))),
+			}),
+		subscriptions: () => [
+			Subscription.make("site-access", siteAccessChanges.pipe(Stream.map(() => Message.Changed()))),
+		],
+		view: (h, model) =>
+			h.section
+				.class("mt-5")
+				.attr("aria-label", t("firefoxAccessTitle"))
+				.prop("hidden", model.granted !== false)
+				.children(
+					model.granted === false
+						? h.p.class("text-body text-muted").children(t("firefoxAccessBody"))
+						: null,
+					model.granted === false
+						? h.button
+								.class(
+									"kbd-focus mt-3 min-h-11 cursor-pointer rounded-sm bg-ember px-4 text-body font-semibold text-ink hover:bg-ember-hi",
+								)
+								.attr("type", "button")
+								.on("click", Message.Requested())
+								.children(t("firefoxAccessTitle"))
+						: null,
+				),
+	})
+	.pipe(Component.provide(Layer.merge(ReadAccess.layer, RequestAccess.layer)));
+export default SiteAccess;

@@ -1,59 +1,46 @@
-const SVG_NS = "http://www.w3.org/2000/svg";
-function svg(className: string, viewBox = "0 0 16 16"): SVGSVGElement {
-	const node = document.createElementNS(SVG_NS, "svg");
-	node.setAttribute("aria-hidden", "true");
-	node.setAttribute("class", className);
-	node.setAttribute("viewBox", viewBox);
-	return node;
+import type { Html } from "effect/ui/html";
+function strokeIcon<M>(h: Html.H<M>, className: string, d: string) {
+	return h.svg
+		.class(className)
+		.attrs({
+			"aria-hidden": "true",
+			viewBox: "0 0 16 16",
+			fill: "none",
+			stroke: "currentColor",
+			"stroke-linecap": "round",
+			"stroke-linejoin": "round",
+			"stroke-width": "1.6",
+		})
+		.children(h.path.attr("d", d));
 }
-function path(d: string, fill?: string): SVGPathElement {
-	const node = document.createElementNS(SVG_NS, "path");
-	node.setAttribute("d", d);
-	if (fill) node.setAttribute("fill", fill);
-	return node;
+export function CopyIcon<M>(h: Html.H<M>, className: string) {
+	return h.svg
+		.class(className)
+		.attrs({
+			"aria-hidden": "true",
+			viewBox: "0 0 16 16",
+			fill: "none",
+			stroke: "currentColor",
+			"stroke-linecap": "round",
+			"stroke-linejoin": "round",
+			"stroke-width": "1.6",
+		})
+		.children(
+			h.rect.attrs({ height: "9", rx: "1.6", width: "9", x: "5.5", y: "5.5" }),
+			h.path.attr(
+				"d",
+				"M10.5 3.2V2.9a1.4 1.4 0 0 0-1.4-1.4H2.9a1.4 1.4 0 0 0-1.4 1.4v6.2a1.4 1.4 0 0 0 1.4 1.4h.3",
+			),
+		);
 }
-function strokeIcon(className: string, d: string): SVGSVGElement {
-	const node = svg(className);
-	for (const [name, value] of Object.entries({
-		fill: "none",
-		stroke: "currentColor",
-		"stroke-linecap": "round",
-		"stroke-linejoin": "round",
-		"stroke-width": "1.6",
-	}))
-		node.setAttribute(name, value);
-	node.append(path(d));
-	return node;
-}
-export function CopyIcon(className: string): SVGSVGElement {
-	const node = strokeIcon(
-		className,
-		"M10.5 3.2V2.9a1.4 1.4 0 0 0-1.4-1.4H2.9a1.4 1.4 0 0 0-1.4 1.4v6.2a1.4 1.4 0 0 0 1.4 1.4h.3",
-	);
-	const rect = document.createElementNS(SVG_NS, "rect");
-	for (const [name, value] of Object.entries({
-		height: "9",
-		rx: "1.6",
-		width: "9",
-		x: "5.5",
-		y: "5.5",
-	}))
-		rect.setAttribute(name, value);
-	node.prepend(rect);
-	return node;
-}
-export function CheckIcon(className: string) {
-	return strokeIcon(className, "m3 8.5 3.2 3L13 4.5");
-}
-export function CloseIcon(className: string) {
-	return strokeIcon(className, "m4 4 8 8M12 4l-8 8");
-}
-export function ExternalIcon(className: string) {
-	return strokeIcon(className, "M6 3.5h6.5V10M12.2 3.8 3.5 12.5");
-}
-export function ChevronIcon(className: string) {
-	return strokeIcon(className, "m4 6 4 4 4-4");
-}
+export const CheckIcon = <M>(h: Html.H<M>, className: string) =>
+	strokeIcon(h, className, "m3 8.5 3.2 3L13 4.5");
+export const CloseIcon = <M>(h: Html.H<M>, className: string) =>
+	strokeIcon(h, className, "m4 4 8 8M12 4l-8 8");
+export const ExternalIcon = <M>(h: Html.H<M>, className: string) =>
+	strokeIcon(h, className, "M6 3.5h6.5V10M12.2 3.8 3.5 12.5");
+export const ChevronIcon = <M>(h: Html.H<M>, className: string) =>
+	strokeIcon(h, className, "m4 6 4 4 4-4");
 const PETALS = [
 	"M558.67,460.61 C583.08,441.98 586.35,435.75 615.79,427.00 A44.14,44.14 0 1 0 562.68,367.20 C550.51,395.39 547.15,423.19 545.78,453.87 A8.03,8.03 0 0 0 558.67,460.61Z",
 	"M599.62,481.22 C635.84,483.84 644.73,481.18 677.66,496.49 A49.83,49.83 0 1 0 678.39,405.80 C645.22,420.58 620.30,441.92 594.54,467.52 A8.03,8.03 0 0 0 599.62,481.22Z",
@@ -66,9 +53,12 @@ const LEAD_PETAL =
 	"M509.96,477.90 C499.78,413.91 491.65,394.38 504.86,330.95 A78.25,78.25 0 1 0 363.50,358.94 C399.89,412.55 444.37,448.54 497.42,485.73 A8.03,8.03 0 0 0 509.96,477.90Z";
 
 /** Brand v2 bloom on dark, from scripts/brand/masters/mark-on-dark.svg. */
-export function BloomMark(className: string): SVGSVGElement {
-	const node = svg(className, "200 200 624 624");
-	for (const d of PETALS) node.append(path(d, "#f4ece0"));
-	node.append(path(LEAD_PETAL, "#d9622b"));
-	return node;
+export function BloomMark<M>(h: Html.H<M>, className: string) {
+	return h.svg
+		.class(className)
+		.attrs({ "aria-hidden": "true", viewBox: "200 200 624 624" })
+		.children(
+			...PETALS.map((d) => h.path.attr("d", d).attr("fill", "#f4ece0")),
+			h.path.attr("d", LEAD_PETAL).attr("fill", "#d9622b"),
+		);
 }

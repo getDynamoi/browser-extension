@@ -35,7 +35,11 @@
 					"schemaOpaqueInstanceMember": "error",
 					"unsafeEffectTypeAssertion": "error",
 					"unstableApiUsage": "error"
-				}
+				},
+				"allowedUnstableApis": [
+					"effect/ui",
+					"effect/http"
+				]
 			}
 		],
 		"strict": true,
@@ -52,6 +56,9 @@
 		"verbatimModuleSyntax": true,
 		"erasableSyntaxOnly": true,
 		"isolatedModules": true,
-		"types": ["chrome", "node"]
+		"types": [
+			"chrome",
+			"node"
+		]
 	}
 }

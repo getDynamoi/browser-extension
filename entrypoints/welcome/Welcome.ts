@@ -1,103 +1,81 @@
+import { Schema } from "effect";
+import { Command, Component, Head, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 import SiteAccess from "../../components/SiteAccess";
 import { BloomMark } from "../../components/icons";
-import { element, externalLink, type View } from "../../lib/dom";
 import { t } from "../../lib/i18n";
-import { readShortcut } from "../../lib/messages";
-
-export default function Welcome(): View {
-	const main = element("main", "mx-auto max-w-[40rem] px-6 pt-[12svh] pb-16");
-	const image = element("img", "h-6 w-auto");
-	image.alt = "Dynamoi";
-	image.src = "/dynamoi-wordmark.svg";
-	main.append(
-		element("div", "flex items-center gap-3", BloomMark("size-10"), image),
-		element(
-			"h1",
-			"mt-10 text-title font-semibold tracking-[-0.01em] text-balance",
-			t("welcomeTitle"),
-		),
-		element("p", "mt-3 max-w-[60ch] text-section text-muted", t("welcomeBody")),
-	);
-	document.title = t("welcomeTitle");
-	const access = import.meta.env.FIREFOX ? SiteAccess() : null;
-	if (access) main.append(access.element);
-	const shortcutBody = element(
-		"p",
-		"mt-1 max-w-[60ch] text-body text-muted",
-		t("welcomeShortcutBody", "Alt+Shift+D"),
-	);
-	const steps = [
-		[
-			t("welcomeOpenTitle"),
-			element(
-				"p",
-				"mt-1 max-w-[60ch] text-body text-muted",
-				t("welcomeOpenBody"),
+import { ReadShortcut } from "../../lib/ui-services";
+const Message = UiSchema.TaggedEnum({ Shortcut: { value: Schema.String } });
+const Welcome = Html.component({
+	name: "ExtensionWelcome",
+	model: Schema.Struct({ shortcut: Schema.String }),
+	message: Message,
+})
+	.make({
+		init: ($) =>
+			$.set({ shortcut: "Alt+Shift+D" }).run(
+				ReadShortcut.make().pipe(Command.map((value) => Message.Shortcut({ value }))),
 			),
-		],
-		[
-			t("welcomePinTitle"),
-			element(
-				"p",
-				"mt-1 max-w-[60ch] text-body text-muted",
-				t(import.meta.env.FIREFOX ? "firefoxPinBody" : "welcomePinBody"),
-			),
-		],
-		[t("welcomeShortcutTitle"), shortcutBody],
-	] as const;
-	main.append(
-		element(
-			"ol",
-			"mt-10 space-y-6",
-			...steps.map(([title, body]) =>
-				element(
-					"li",
-					"",
-					element("h2", "text-section font-semibold", title),
-					body,
+		update: ($, { value }) => $.evolve({ shortcut: value }),
+		head: () => [Head.title(t("welcomeTitle"))],
+		view: (h, model) =>
+			h.main.class("mx-auto max-w-[40rem] px-6 pt-[12svh] pb-16").children(
+				h.div
+					.class("flex items-center gap-3")
+					.children(
+						BloomMark(h, "size-10"),
+						h.img.class("h-6 w-auto").attr("alt", "Dynamoi").attr("src", "/dynamoi-wordmark.svg"),
+					),
+				h.h1
+					.class("mt-10 text-title font-semibold tracking-[-0.01em] text-balance")
+					.children(t("welcomeTitle")),
+				h.p.class("mt-3 max-w-[60ch] text-section text-muted").children(t("welcomeBody")),
+				import.meta.env.FIREFOX ? SiteAccess(h, {}) : null,
+				h.ol.class("mt-10 space-y-6").children(
+					...[
+						[t("welcomeOpenTitle"), t("welcomeOpenBody")],
+						[
+							t("welcomePinTitle"),
+							t(import.meta.env.FIREFOX ? "firefoxPinBody" : "welcomePinBody"),
+						],
+						[t("welcomeShortcutTitle"), t("welcomeShortcutBody", model.shortcut)],
+					].map(([title, body]) =>
+						h.li
+							.key(title ?? "")
+							.children(
+								h.h2.class("text-section font-semibold").children(title),
+								h.p.class("mt-1 max-w-[60ch] text-body text-muted").children(body),
+							),
+					),
 				),
+				h.div
+					.class("mt-10 rounded-md bg-surface px-5 py-4")
+					.children(
+						h.h2.class("text-body font-semibold").children(t("welcomePrivacyTitle")),
+						h.p.class("mt-1 max-w-[62ch] text-body text-muted").children(t("welcomePrivacyBody")),
+					),
+				h.div
+					.class("mt-10 flex flex-wrap items-center gap-x-6 gap-y-3")
+					.children(
+						h.a
+							.class(
+								"kbd-focus inline-flex min-h-11 items-center rounded-sm bg-ember px-5 text-body font-semibold text-ink transition-colors duration-150 hover:bg-ember-hi",
+							)
+							.attr("href", "https://open.spotify.com")
+							.children(t("welcomeCta")),
+						h.a
+							.class(
+								"kbd-focus rounded-sm text-body text-muted underline-offset-4 hover:text-text hover:underline",
+							)
+							.attr(
+								"href",
+								"https://dynamoi.com/?utm_source=chrome-extension&utm_medium=extension&utm_campaign=welcome",
+							)
+							.attr("target", "_blank")
+							.attr("rel", "noopener noreferrer")
+							.children(t("welcomeAbout")),
+					),
 			),
-		),
-		element(
-			"div",
-			"mt-10 rounded-md bg-surface px-5 py-4",
-			element("h2", "text-body font-semibold", t("welcomePrivacyTitle")),
-			element(
-				"p",
-				"mt-1 max-w-[62ch] text-body text-muted",
-				t("welcomePrivacyBody"),
-			),
-		),
-	);
-	const spotify = element(
-		"a",
-		"kbd-focus inline-flex min-h-11 items-center rounded-sm bg-ember px-5 text-body font-semibold text-ink transition-colors duration-150 hover:bg-ember-hi",
-		t("welcomeCta"),
-	);
-	spotify.href = "https://open.spotify.com";
-	main.append(
-		element(
-			"div",
-			"mt-10 flex flex-wrap items-center gap-x-6 gap-y-3",
-			spotify,
-			externalLink(
-				"kbd-focus rounded-sm text-body text-muted underline-offset-4 hover:text-text hover:underline",
-				"https://dynamoi.com/?utm_source=chrome-extension&utm_medium=extension&utm_campaign=welcome",
-				t("welcomeAbout"),
-			),
-		),
-	);
-	let disposed = false;
-	void (async () => {
-		const shortcut = await readShortcut();
-		if (!disposed)
-			shortcutBody.textContent = t("welcomeShortcutBody", shortcut);
-	})();
-	return {
-		element: main,
-		dispose() {
-			disposed = true;
-			access?.dispose();
-		},
-	};
-}
+	})
+	.pipe(Component.provide(ReadShortcut.layer));
+export default Welcome;

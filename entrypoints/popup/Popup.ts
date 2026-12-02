@@ -1,274 +1,270 @@
+import { Layer, Match, Schema } from "effect";
+import { Command, Component, UiSchema } from "effect/ui";
+import { Html, HtmlCommand } from "effect/ui/html";
 import SiteAccess from "../../components/SiteAccess";
 import { BloomMark } from "../../components/icons";
-import {
-	type ArtistState,
-	type CardState,
-	ReleaseCard,
-	type ReleaseCardView,
-} from "../../components/ReleaseCard";
-import { browser } from "../../lib/browser";
-import {
-	attributes,
-	button,
-	element,
-	externalLink,
-	type View,
-} from "../../lib/dom";
+import { ArtistStateSchema, CardStateSchema, ReleaseCard } from "../../components/ReleaseCard";
+import { ArtistResultSchema, LookupResultSchema } from "../../lib/api";
 import { t } from "../../lib/i18n";
-import { lookup, lookupArtist, readShortcut } from "../../lib/messages";
+import { HistorySchema, RatingStateSchema } from "../../lib/storage";
 import {
-	clearHistory,
-	type HistoryEntry,
-	readHistory,
-} from "../../lib/storage";
-import {
-	type LookupTarget,
+	LookupTargetSchema,
 	targetFromInput,
-	targetFromSpotifyPath,
+	targetKey,
+	type LookupTarget,
 } from "../../lib/target";
+import { LookupRelease, ReadActiveTarget, ReadHistory, ReadShortcut } from "../../lib/ui-services";
 
-export default function Popup(): View {
-	const inputId = "dynamoi-lookup-input";
-	const errorId = "dynamoi-lookup-error";
-	let disposed = false;
-	let lookupRevision = 0;
-	let historyRevision = 0;
-	let current: {
-		artist: ArtistState;
-		state: CardState;
-		target: LookupTarget;
-	} | null = null;
-	let releaseView: ReleaseCardView | null = null;
-	const main = element("main", "w-[25rem] p-5");
-	const image = element("img", "h-3.5 w-auto");
-	image.alt = "Dynamoi";
-	image.src = "/dynamoi-wordmark.svg";
-	main.append(
-		element(
-			"header",
-			"flex items-center justify-between",
-			externalLink(
-				"kbd-focus -m-1 inline-flex items-center gap-2 rounded-sm p-1",
-				"https://dynamoi.com/?utm_source=chrome-extension&utm_medium=extension&utm_campaign=popup",
-				BloomMark("size-5"),
-				image,
-			),
-		),
-	);
-	const access = import.meta.env.FIREFOX ? SiteAccess() : null;
-	if (access) main.append(access.element);
-	const form = element("form", "mt-5");
-	form.noValidate = true;
-	const label = element(
-		"label",
-		"text-label font-semibold text-quiet",
-		t("popupInputLabel"),
-	);
-	label.htmlFor = inputId;
-	const input = attributes(
-		element(
-			"input",
-			"kbd-focus min-h-10 min-w-0 flex-1 rounded-sm bg-field px-3 text-body text-text caret-ember placeholder:text-faint aria-invalid:shadow-[0_0_0_2px_var(--color-danger)]",
-		),
-		{ id: inputId, "aria-invalid": false, autocomplete: "off" },
-	);
-	input.placeholder = t("popupPlaceholder");
-	input.spellcheck = false;
-	const submit = element(
-		"button",
-		"kbd-focus min-h-10 cursor-pointer rounded-sm bg-ember px-4 text-body font-semibold text-ink transition-colors duration-150 hover:bg-ember-hi",
-		t("popupSubmit"),
-	);
-	submit.type = "submit";
-	const error = attributes(
-		element("p", "mt-2 text-label text-danger", t("popupInvalid")),
-		{ id: errorId },
-	);
-	function setInvalid(invalid: boolean) {
-		input.setAttribute("aria-invalid", String(invalid));
-		if (invalid) {
-			input.setAttribute("aria-describedby", errorId);
-			form.append(error);
-		} else {
-			input.removeAttribute("aria-describedby");
-			error.remove();
-		}
-	}
-	input.addEventListener("input", () => setInvalid(false));
-	form.append(label, element("div", "mt-1.5 flex gap-2", input, submit));
-	form.addEventListener("submit", (event) => {
-		event.preventDefault();
-		const target = targetFromInput(input.value);
-		setInvalid(!target);
-		if (target) void run(target);
-		else
-			requestAnimationFrame(() => {
-				if (!disposed) input.focus();
-			});
-	});
-	main.append(form);
-	const resultAnchor = document.createTextNode("");
-	main.append(resultAnchor);
-	let result: HTMLElement | null = null;
-	function renderCurrent() {
-		if (!current) return;
-		const props = {
-			artist: current.artist,
-			onRetry: () => {
-				if (current) void run(current.target);
-			},
-			state: current.state,
-			target: current.target,
-		};
-		if (releaseView) releaseView.update(props);
-		else {
-			releaseView = ReleaseCard(props);
-			result = element(
-				"div",
-				"mt-5 rounded-md bg-surface p-4",
-				releaseView.element,
-			);
-			resultAnchor.before(result);
-		}
-	}
-	const recent = attributes(element("section", "mt-6"), {
-		"aria-labelledby": "recent-heading",
-	});
-	function renderHistory(history: HistoryEntry[]) {
-		const heading = element(
-			"div",
-			"flex items-center justify-between",
-			attributes(
-				element("h2", "text-label font-semibold text-quiet", t("popupRecent")),
-				{ id: "recent-heading" },
-			),
-		);
-		if (history.length) {
-			heading.append(
-				button(
-					"kbd-focus cursor-pointer rounded-sm px-1 text-label text-quiet hover:text-text",
-					t("popupClearHistory"),
-					() => {
-						const revision = ++historyRevision;
-						void (async () => {
-							await clearHistory();
-							if (!disposed && revision === historyRevision) renderHistory([]);
-						})();
-					},
+const Message = UiSchema.TaggedEnum({
+	Changed: { value: Schema.String },
+	Submitted: {},
+	Selected: { target: LookupTargetSchema },
+	Retry: {},
+	Snapshot: { state: LookupResultSchema, rating: RatingStateSchema },
+	Artist: { artist: ArtistResultSchema },
+	History: { history: HistorySchema },
+	ClearHistory: {},
+	Shortcut: { value: Schema.String },
+	ActiveTarget: { target: Schema.NullOr(LookupTargetSchema) },
+	FocusDone: {},
+});
+const InputRef = Html.ref("dynamoi-lookup-input", "input");
+const Popup = Html.component({
+	name: "ExtensionPopup",
+	model: Schema.Struct({
+		input: Schema.String,
+		invalid: Schema.Boolean,
+		target: Schema.NullOr(LookupTargetSchema),
+		state: CardStateSchema,
+		artist: ArtistStateSchema,
+		history: HistorySchema,
+		shortcut: Schema.String,
+	}),
+	message: Message,
+})
+	.make({
+		init: ($) =>
+			$.set({
+				input: "",
+				invalid: false,
+				target: null,
+				state: { status: "loading" },
+				artist: { status: "none" },
+				history: [],
+				shortcut: "Alt+Shift+D",
+			})
+				.run(
+					ReadHistory.make({ clear: false }).pipe(
+						Command.map((history) => Message.History({ history })),
+					),
+				)
+				.run(ReadShortcut.make().pipe(Command.map((value) => Message.Shortcut({ value }))))
+				.run(
+					ReadActiveTarget.make().pipe(Command.map((target) => Message.ActiveTarget({ target }))),
 				),
-			);
-		}
-		recent.replaceChildren(heading);
-		recent.append(
-			history.length > 0
-				? element(
-						"ul",
-						"-mx-2 mt-1.5 max-h-56 overflow-y-auto overscroll-contain",
-						...history.map((entry) => {
-							const row = button(
-								"kbd-focus flex w-full cursor-pointer items-baseline gap-3 rounded-sm px-2 py-2 text-left transition-colors duration-150 hover:bg-hover",
-								element(
-									"span",
-									"min-w-0 flex-1",
-									element(
-										"span",
-										"block truncate text-body text-text",
-										entry.name ?? t("untitled"),
-									),
-									element(
-										"span",
-										"block truncate text-label text-muted",
-										entry.artists.join(", "),
-									),
-								),
-								() => void run(entry.target),
+		update: ($, message) => {
+			const start = (target: LookupTarget) =>
+				$.evolve({
+					target,
+					invalid: false,
+					state: { status: "loading" },
+					artist: { status: "none" },
+				}).run(LookupRelease.make({ target }));
+			return Match.valueTags(message, {
+				Changed: ({ value }) => $.evolve({ input: value, invalid: false }),
+				Submitted: () => {
+					const target = targetFromInput($.model.input);
+					return target
+						? start(target)
+						: $.evolve({ invalid: true }).run(
+								HtmlCommand.focus(InputRef, () => Message.FocusDone()),
 							);
-							if (entry.code)
-								row.append(
-									element(
-										"span",
-										"tabular shrink-0 text-label text-quiet",
-										entry.code,
+				},
+				Selected: ({ target }) => start(target),
+				Retry: () => ($.model.target ? start($.model.target) : $),
+				ActiveTarget: ({ target }) => (target && !$.model.target ? start(target) : $),
+				Snapshot: ({ state }) =>
+					$.evolve({
+						state,
+						artist:
+							state.status === "found" && state.release.artistKey
+								? { status: "loading" }
+								: { status: "none" },
+					}).run(
+						ReadHistory.make({ clear: false }).pipe(
+							Command.map((history) => Message.History({ history })),
+						),
+					),
+				Artist: ({ artist }) => $.evolve({ artist }),
+				History: ({ history }) => $.evolve({ history }),
+				ClearHistory: () =>
+					$.run(
+						ReadHistory.make({ clear: true }).pipe(
+							Command.map((history) => Message.History({ history })),
+						),
+					),
+				Shortcut: ({ value }) => $.evolve({ shortcut: value }),
+				FocusDone: () => $,
+			});
+		},
+		view: (h, model) =>
+			h.main.class("w-[25rem] p-5").children(
+				h.header
+					.class("flex items-center justify-between")
+					.children(
+						h.a
+							.class("kbd-focus -m-1 inline-flex items-center gap-2 rounded-sm p-1")
+							.attr(
+								"href",
+								"https://dynamoi.com/?utm_source=chrome-extension&utm_medium=extension&utm_campaign=popup",
+							)
+							.attr("target", "_blank")
+							.attr("rel", "noopener noreferrer")
+							.children(
+								BloomMark(h, "size-5"),
+								h.img
+									.class("h-3.5 w-auto")
+									.attr("alt", "Dynamoi")
+									.attr("src", "/dynamoi-wordmark.svg"),
+							),
+					),
+				import.meta.env.FIREFOX ? SiteAccess(h, {}) : null,
+				h.form
+					.class("mt-5")
+					.prop("noValidate", true)
+					.on("submit", Message.Submitted(), { preventDefault: true })
+					.children(
+						h.label
+							.class("text-label font-semibold text-quiet")
+							.attr("for", "dynamoi-lookup-input")
+							.children(t("popupInputLabel")),
+						h.div.class("mt-1.5 flex gap-2").children(
+							h.input
+								.ref(InputRef)
+								.class(
+									"kbd-focus min-h-10 min-w-0 flex-1 rounded-sm bg-field px-3 text-body text-text caret-ember placeholder:text-faint aria-invalid:shadow-[0_0_0_2px_var(--color-danger)]",
+								)
+								.attr("id", "dynamoi-lookup-input")
+								.attr("aria-invalid", model.invalid ? "true" : "false")
+								.attr("aria-describedby", model.invalid ? "dynamoi-lookup-error" : undefined)
+								.attr("autocomplete", "off")
+								.attr("placeholder", t("popupPlaceholder"))
+								.prop("spellcheck", false)
+								.value(model.input)
+								.on("input", ({ value }) => Message.Changed({ value })),
+							h.button
+								.attr("type", "submit")
+								.class(
+									"kbd-focus min-h-10 cursor-pointer rounded-sm bg-ember px-4 text-body font-semibold text-ink transition-colors duration-150 hover:bg-ember-hi",
+								)
+								.children(t("popupSubmit")),
+						),
+						model.invalid
+							? h.p
+									.class("mt-2 text-label text-danger")
+									.attr("id", "dynamoi-lookup-error")
+									.children(t("popupInvalid"))
+							: null,
+					),
+				model.target
+					? h.div
+							.class("mt-5 rounded-md bg-surface p-4")
+							.children(
+								ReleaseCard(h, {
+									key: targetKey(model.target),
+									props: {
+										artist: model.artist,
+										state: model.state,
+										target: model.target,
+										showRating: false,
+									},
+									onEmit: {
+										Retry: () => Message.Retry(),
+										DismissRating: () => undefined,
+										Rate: () => undefined,
+									},
+								}),
+							)
+					: null,
+				h.section
+					.class("mt-6")
+					.attr("aria-labelledby", "recent-heading")
+					.children(
+						h.div
+							.class("flex items-center justify-between")
+							.children(
+								h.h2
+									.class("text-label font-semibold text-quiet")
+									.attr("id", "recent-heading")
+									.children(t("popupRecent")),
+								model.history.length
+									? h.button
+											.attr("type", "button")
+											.class(
+												"kbd-focus cursor-pointer rounded-sm px-1 text-label text-quiet hover:text-text",
+											)
+											.on("click", Message.ClearHistory())
+											.children(t("popupClearHistory"))
+									: null,
+							),
+						model.history.length
+							? h.ul.class("-mx-2 mt-1.5 max-h-56 overflow-y-auto overscroll-contain").children(
+									...model.history.map((entry) =>
+										h.li.key(targetKey(entry.target)).children(
+											h.button
+												.attr("type", "button")
+												.class(
+													"kbd-focus flex w-full cursor-pointer items-baseline gap-3 rounded-sm px-2 py-2 text-left transition-colors duration-150 hover:bg-hover",
+												)
+												.on("click", Message.Selected({ target: entry.target }))
+												.children(
+													h.span
+														.class("min-w-0 flex-1")
+														.children(
+															h.span
+																.class("block truncate text-body text-text")
+																.children(entry.name ?? t("untitled")),
+															h.span
+																.class("block truncate text-label text-muted")
+																.children(entry.artists.join(", ")),
+														),
+													entry.code
+														? h.span
+																.class("tabular shrink-0 text-label text-quiet")
+																.children(entry.code)
+														: null,
+												),
+										),
 									),
-								);
-							return element("li", "", row);
-						}),
-					)
-				: element("p", "mt-1.5 text-body text-muted", t("popupEmptyHistory")),
-		);
-	}
-	renderHistory([]);
-	main.append(recent);
-	const shortcut = element("span", "", t("shortcutHint", "Alt+Shift+D"));
-	main.append(
-		element(
-			"footer",
-			"mt-6 flex items-center justify-between gap-3 text-label text-quiet",
-			shortcut,
-			externalLink(
-				"kbd-focus shrink-0 rounded-sm underline-offset-4 hover:text-text hover:underline",
-				"https://dynamoi.com/?utm_source=chrome-extension&utm_medium=extension&utm_campaign=popup",
-				"dynamoi.com",
+								)
+							: h.p.class("mt-1.5 text-body text-muted").children(t("popupEmptyHistory")),
+					),
+				h.footer
+					.class("mt-6 flex items-center justify-between gap-3 text-label text-quiet")
+					.children(
+						h.span.children(t("shortcutHint", model.shortcut)),
+						h.a
+							.class(
+								"kbd-focus shrink-0 rounded-sm underline-offset-4 hover:text-text hover:underline",
+							)
+							.attr(
+								"href",
+								"https://dynamoi.com/?utm_source=chrome-extension&utm_medium=extension&utm_campaign=popup",
+							)
+							.attr("target", "_blank")
+							.attr("rel", "noopener noreferrer")
+							.children("dynamoi.com"),
+					),
+			),
+	})
+	.pipe(
+		Component.provide(
+			Layer.mergeAll(
+				LookupRelease.layer,
+				ReadHistory.layer,
+				ReadShortcut.layer,
+				ReadActiveTarget.layer,
 			),
 		),
 	);
-	async function refreshHistory() {
-		const revision = ++historyRevision;
-		const history = await readHistory();
-		if (!disposed && revision === historyRevision) renderHistory(history);
-	}
-	async function run(target: LookupTarget) {
-		const revision = ++lookupRevision;
-		current = {
-			artist: { status: "none" },
-			state: { status: "loading" },
-			target,
-		};
-		renderCurrent();
-		const state = await lookup(target);
-		if (disposed || revision !== lookupRevision) return;
-		const artistKey = state.status === "found" ? state.release.artistKey : null;
-		current = {
-			artist: artistKey ? { status: "loading" } : { status: "none" },
-			state,
-			target,
-		};
-		renderCurrent();
-		await refreshHistory();
-		if (!artistKey || disposed || revision !== lookupRevision) return;
-		const artist = await lookupArtist(artistKey);
-		if (disposed || revision !== lookupRevision || !current) return;
-		current = { ...current, artist };
-		renderCurrent();
-	}
-	void refreshHistory();
-	void (async () => {
-		const value = await readShortcut();
-		if (!disposed) shortcut.textContent = t("shortcutHint", value);
-	})();
-	// Host access exposes only the active Spotify tab's URL.
-	void (async () => {
-		const revision = lookupRevision;
-		const [tab] = await browser.tabs.query({
-			active: true,
-			currentWindow: true,
-		});
-		if (disposed || revision !== lookupRevision || !tab?.url) return;
-		const url = new URL(tab.url);
-		const target =
-			url.hostname === "open.spotify.com"
-				? targetFromSpotifyPath(url.pathname)
-				: null;
-		if (target) await run(target);
-	})();
-	return {
-		element: main,
-		dispose() {
-			disposed = true;
-			lookupRevision++;
-			historyRevision++;
-			releaseView?.dispose();
-			access?.dispose();
-		},
-	};
-}
+export default Popup;

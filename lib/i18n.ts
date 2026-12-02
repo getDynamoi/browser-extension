@@ -1,5 +1,5 @@
 import type messages from "../public/_locales/en/messages.json";
-import { browser } from "./browser";
+import { browser } from "./browser-sdk";
 /** Localized UI string from public/_locales; English is the default locale. */
 export function t(
 	key: keyof typeof messages,
