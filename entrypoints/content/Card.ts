@@ -1,4 +1,5 @@
-import { Match, Schema } from "effect";
+import * as Match from "effect/Match";
+import * as Schema from "effect/Schema";
 import { UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 import { BloomMark, CloseIcon } from "../../components/icons";

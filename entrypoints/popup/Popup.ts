@@ -1,4 +1,6 @@
-import { Layer, Match, Schema } from "effect";
+import * as Layer from "effect/Layer";
+import * as Match from "effect/Match";
+import * as Schema from "effect/Schema";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 import SiteAccess from "../../components/SiteAccess";

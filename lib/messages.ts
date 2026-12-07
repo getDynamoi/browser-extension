@@ -1,4 +1,5 @@
-import { Effect, Schema } from "effect";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 import { ArtistResultSchema, LookupResultSchema } from "./api";
 import { readBrowserCommands, sendRuntimeMessage } from "./browser-sdk";
 import { ItemTypeSchema, LookupTargetSchema, type LookupTarget } from "./target";

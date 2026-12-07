@@ -1,4 +1,7 @@
-import { Data, Effect, Stream, Queue } from "effect";
+import * as Data from "effect/Data";
+import * as Effect from "effect/Effect";
+import * as Stream from "effect/Stream";
+import * as Queue from "effect/Queue";
 import { browser as nativeBrowser } from "wxt/browser";
 
 // The platform namespace belongs at this SDK boundary, preserving native Firefox promises.

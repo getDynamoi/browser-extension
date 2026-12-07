@@ -1,4 +1,7 @@
-import { Effect, ManagedRuntime, Option, Schema } from "effect";
+import * as Effect from "effect/Effect";
+import * as ManagedRuntime from "effect/ManagedRuntime";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import { defineBackground } from "wxt/utils/define-background";
 import { browser } from "../lib/browser-sdk";
 import { BackgroundLookup } from "../lib/background-service";

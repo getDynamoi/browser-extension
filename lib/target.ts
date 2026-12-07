@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 export const ItemTypeSchema = Schema.Literals(["album", "track"]);
 export const LookupTargetSchema = Schema.Struct({
 	by: Schema.Literals(["spotify", "code"]),

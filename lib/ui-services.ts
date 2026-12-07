@@ -1,4 +1,6 @@
-import { Effect, Schema, Stream } from "effect";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import { Command, UiSchema } from "effect/ui";
 import { ArtistResultSchema, LookupResultSchema } from "./api";
 import {

@@ -1,4 +1,7 @@
-import { Layer, Match, Schema, Stream } from "effect";
+import * as Layer from "effect/Layer";
+import * as Match from "effect/Match";
+import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import { Command, Component, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { siteAccessChanges } from "../lib/browser-sdk";
