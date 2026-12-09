@@ -4,7 +4,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { Command, Component, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { siteAccessChanges } from "../lib/browser-sdk";
+import { siteAccessChanges } from "../lib/browser-sdk.adapter";
 import { t } from "../lib/i18n";
 import { ReadAccess, RequestAccess } from "../lib/ui-services";
 const Message = UiSchema.TaggedEnum({

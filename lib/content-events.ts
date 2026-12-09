@@ -4,7 +4,7 @@ import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { UiSchema } from "effect/ui";
-import { browser } from "./browser-sdk";
+import { browser } from "./browser-sdk.adapter";
 import { ToContentSchema } from "./messages";
 const ContentEvent = UiSchema.TaggedEnum({
 	Navigation: { pathname: Schema.String },

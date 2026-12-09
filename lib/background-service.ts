@@ -7,7 +7,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { FetchHttpClient } from "effect/http";
 import { fetchArtist, fetchRelease, LookupResultSchema } from "./api";
-import { getStored, setStored } from "./browser-sdk";
+import { getStored, setStored } from "./browser-sdk.adapter";
 import { HistoryStore } from "./storage";
 import { type LookupTarget, targetKey } from "./target";
 

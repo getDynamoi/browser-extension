@@ -1,7 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { ArtistResultSchema, LookupResultSchema } from "./api";
-import { readBrowserCommands, sendRuntimeMessage } from "./browser-sdk";
+import { readBrowserCommands, sendRuntimeMessage } from "./browser-sdk.adapter";
 import { ItemTypeSchema, LookupTargetSchema, type LookupTarget } from "./target";
 
 export const ToBackgroundSchema = Schema.Union([

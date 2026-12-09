@@ -5,7 +5,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import type { Release } from "./api";
-import { getStored, setStored, removeStored, sendRuntimeMessage } from "./browser-sdk";
+import { getStored, setStored, removeStored, sendRuntimeMessage } from "./browser-sdk.adapter";
 import { LookupTargetSchema, type LookupTarget, targetKey } from "./target";
 
 const HistoryEntrySchema = Schema.Struct({

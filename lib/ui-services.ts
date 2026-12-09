@@ -9,7 +9,7 @@ import {
 	requestSiteAccess,
 	writeClipboard,
 	sendRuntimeMessage,
-} from "./browser-sdk";
+} from "./browser-sdk.adapter";
 import { lookup, lookupArtist, readShortcut } from "./messages";
 import {
 	clearHistory,

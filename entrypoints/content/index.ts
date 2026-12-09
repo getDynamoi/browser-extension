@@ -2,10 +2,9 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import { BrowserHost } from "effect/ui/html";
-import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
-import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { defineContentScript } from "wxt/utils/define-content-script";
-import { browser, BrowserSdkError } from "../../lib/browser-sdk";
+import { browser } from "../../lib/browser-sdk.adapter";
+import { createReleaseCardUi } from "../../lib/wxt.adapter";
 import Content from "./Content";
 import "./style.css";
 const FONT_STYLE_ID = "dynamoi-extension-font";
@@ -17,16 +16,6 @@ function ensureFont() {
 	style.textContent = `@font-face{font-family:"Dynamoi Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url("${browser.runtime.getURL("/fonts/inter-variable-latin.woff2")}") format("woff2");}`;
 	document.head.append(style);
 }
-const createReleaseCardUi = (ctx: ContentScriptContext) =>
-	Effect.tryPromise({
-		try: () =>
-			createShadowRootUi(ctx, {
-				name: "dynamoi-release-card",
-				position: "overlay",
-				onMount: (container) => container,
-			}),
-		catch: (cause) => new BrowserSdkError({ operation: "createShadowRootUi", cause }),
-	});
 
 /** WXT owns shadow-root creation; the Effect scope owns the mounted UI and listeners. */
 export default defineContentScript({

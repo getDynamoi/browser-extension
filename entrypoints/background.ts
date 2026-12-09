@@ -3,7 +3,7 @@ import * as ManagedRuntime from "effect/ManagedRuntime";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { defineBackground } from "wxt/utils/define-background";
-import { browser } from "../lib/browser-sdk";
+import { browser } from "../lib/browser-sdk.adapter";
 import { BackgroundLookup } from "../lib/background-service";
 import { t } from "../lib/i18n";
 import { ToBackgroundSchema, type ToContent } from "../lib/messages";
