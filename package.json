@@ -8,7 +8,6 @@
 		"dev": "wxt",
 		"build": "wxt build",
 		"typecheck": "wxt prepare && effect-tsgo tsrs@7.1.0-beta.tsrs9 --noEmit -p tsconfig.json",
-		"lint": "echo 'no lint configured'",
 		"postinstall": "wxt prepare",
 		"build:firefox": "wxt build -b firefox",
 		"zip:firefox": "wxt zip -b firefox",
