@@ -48,19 +48,17 @@ export const Card = Html.component({
 	view: (h) =>
 		h.aside
 			.ref(CardRef)
-			.class(
-				"card-root animate-card-in kbd-focus fixed top-18 right-4 z-[2147483000] max-h-[calc(100svh-6rem)] w-[22.5rem] overflow-y-auto overscroll-contain rounded-card bg-surface p-5 shadow-pop",
-			)
+			.class("kbd-focus card")
 			.attr("aria-label", t("cardLabel"))
 			.attr("lang", uiLanguage())
 			.attr("tabindex", "-1")
 			.on("keydown", ({ key }) => (key === "Escape" ? Message.Close() : undefined))
 			.children(
 				h.div
-					.class("mb-4 flex items-center justify-between")
+					.class("card-head")
 					.children(
 						h.a
-							.class("kbd-focus -m-1 inline-flex items-center gap-2 rounded-sm p-1")
+							.class("kbd-focus brand")
 							.attr(
 								"href",
 								"https://dynamoi.com/?utm_source=chrome-extension&utm_medium=extension&utm_campaign=card-logo",
@@ -68,17 +66,16 @@ export const Card = Html.component({
 							.attr("target", "_blank")
 							.attr("rel", "noopener noreferrer")
 							.children(
-								BloomMark(h, "size-5"),
-								h.img.class("h-3.5 w-auto").attr("alt", "Dynamoi").attr("src", h.props.wordmarkUrl),
+								BloomMark(h, "brand-mark"),
+								h.img.class("brand-word").attr("alt", "Dynamoi").attr("src", h.props.wordmarkUrl),
 							),
 						h.button
 							.attr("type", "button")
-							.class(
-								"kbd-focus -mr-1.5 inline-flex size-8 cursor-pointer items-center justify-center rounded-sm text-quiet transition-colors duration-150 hover:bg-hover hover:text-text",
-							)
+							.class("kbd-focus card-close")
 							.attr("aria-label", t("close"))
 							.on("click", Message.Close())
-							.children(CloseIcon(h, "size-4")),
+							.children(CloseIcon(h, "card-close-icon")),
+
 					),
 				ReleaseCard(h, {
 					props: { ...h.props.model, target: h.props.target },

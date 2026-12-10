@@ -19,19 +19,17 @@ const Welcome = Html.component({
 		update: ($, { value }) => $.evolve({ shortcut: value }),
 		head: () => [Head.title(t("welcomeTitle"))],
 		view: (h, model) =>
-			h.main.class("mx-auto max-w-[40rem] px-6 pt-[12svh] pb-16").children(
+			h.main.class("welcome").children(
 				h.div
-					.class("flex items-center gap-3")
+					.class("welcome-brand")
 					.children(
-						BloomMark(h, "size-10"),
-						h.img.class("h-6 w-auto").attr("alt", "Dynamoi").attr("src", "/dynamoi-wordmark.svg"),
+						BloomMark(h, "welcome-mark"),
+						h.img.class("welcome-word").attr("alt", "Dynamoi").attr("src", "/dynamoi-wordmark.svg"),
 					),
-				h.h1
-					.class("mt-10 text-title font-semibold tracking-[-0.01em] text-balance")
-					.children(t("welcomeTitle")),
-				h.p.class("mt-3 max-w-[60ch] text-section text-muted").children(t("welcomeBody")),
+				h.h1.class("welcome-title").children(t("welcomeTitle")),
+				h.p.class("welcome-lede").children(t("welcomeBody")),
 				import.meta.env.FIREFOX ? SiteAccess(h, {}) : null,
-				h.ol.class("mt-10 space-y-6").children(
+				h.ol.class("welcome-steps").children(
 					...[
 						[t("welcomeOpenTitle"), t("welcomeOpenBody")],
 						[
@@ -42,31 +40,25 @@ const Welcome = Html.component({
 					].map(([title, body]) =>
 						h.li
 							.key(title ?? "")
-							.children(
-								h.h2.class("text-section font-semibold").children(title),
-								h.p.class("mt-1 max-w-[60ch] text-body text-muted").children(body),
-							),
+							.children(h.h2.children(title), h.p.class("muted").children(body)),
 					),
 				),
 				h.div
-					.class("mt-10 rounded-md bg-surface px-5 py-4")
+					.class("welcome-privacy")
 					.children(
-						h.h2.class("text-body font-semibold").children(t("welcomePrivacyTitle")),
-						h.p.class("mt-1 max-w-[62ch] text-body text-muted").children(t("welcomePrivacyBody")),
+						h.h2.children(t("welcomePrivacyTitle")),
+						h.p.class("muted").children(t("welcomePrivacyBody")),
 					),
 				h.div
-					.class("mt-10 flex flex-wrap items-center gap-x-6 gap-y-3")
+					.class("welcome-actions")
 					.children(
 						h.a
-							.class(
-								"kbd-focus inline-flex min-h-11 items-center rounded-sm bg-ember px-5 text-body font-semibold text-ink transition-colors duration-150 hover:bg-ember-hi",
-							)
+							.class("kbd-focus cta welcome-cta")
 							.attr("href", "https://open.spotify.com")
 							.children(t("welcomeCta")),
 						h.a
-							.class(
-								"kbd-focus rounded-sm text-body text-muted underline-offset-4 hover:text-text hover:underline",
-							)
+							.class("kbd-focus welcome-about")
+
 							.attr(
 								"href",
 								"https://dynamoi.com/?utm_source=chrome-extension&utm_medium=extension&utm_campaign=welcome",

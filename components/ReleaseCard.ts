@@ -58,15 +58,13 @@ const CopyButton = Html.component({
 		view: (h, model) =>
 			h.button
 				.attr("type", "button")
-				.class(
-					`kbd-focus inline-flex cursor-pointer items-center gap-1.5 transition-colors duration-150 ${h.props.className}`,
-				)
+				.class(`kbd-focus copy ${h.props.className}`)
 				.attr("aria-label", h.props.caption ? undefined : t("copyField", h.props.label))
 				.on("click", CopyMessage.Clicked())
 				.children(
 					model.copied
-						? CheckIcon(h, "size-4 shrink-0 text-success")
-						: CopyIcon(h, "size-4 shrink-0"),
+						? CheckIcon(h, "copy-icon copy-done")
+						: CopyIcon(h, "copy-icon"),
 					h.props.caption
 						? h.span.children(model.copied ? t("sheetCopied") : h.props.caption)
 						: null,
@@ -102,36 +100,29 @@ function copy(
 function factRow(h: Html.H<CardMessage>, label: string, value: string, copyable = true, note?: string) {
 	return h.div
 		.key(label)
-		.class("group flex min-h-9 items-center gap-3 py-0.5")
+		.class("fact")
 		.children(
-			h.dt.class("w-20 shrink-0 text-label text-quiet").children(label),
-			h.dd
-				.class("min-w-0 flex-1 text-body text-text")
-				.children(value, note ? h.span.class("block text-label text-muted").children(note) : null),
+			h.dt.children(label),
+			h.dd.children(value, note ? h.span.class("note fact-note").children(note) : null),
 			copyable
-				? copy(
-						h,
-						label,
-						value,
-						"size-8 justify-center rounded-sm text-quiet hover:bg-hover hover:text-text",
-					)
-				: h.span.class("size-8 shrink-0").attr("aria-hidden", "true"),
+				? copy(h, label, value, "copy-fact")
+				: h.span.class("fact-spacer").attr("aria-hidden", "true"),
 		);
 }
 function sectionHeading<M>(h: Html.H<M>, id: string, title: string, aside?: string | null) {
 	return h.div
-		.class("flex items-baseline justify-between gap-3")
+		.class("heading")
 		.children(
-			h.h3.class("text-label font-semibold text-quiet").attr("id", id).children(title),
-			aside ? h.span.class("text-label text-muted").children(aside) : null,
+			h.h3.class("kicker").attr("id", id).children(title),
+			aside ? h.span.class("note").children(aside) : null,
 		);
 }
 function meter<M>(h: Html.H<M>, label: string, value: number) {
 	const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
 	return [
-		h.span.class("text-body text-muted").children(label),
+		h.span.class("muted").children(label),
 		h.span
-			.class("h-1 overflow-hidden rounded-full bg-raised")
+			.class("meter")
 			.attrs({
 				"aria-label": label,
 				"aria-valuemax": "100",
@@ -139,8 +130,8 @@ function meter<M>(h: Html.H<M>, label: string, value: number) {
 				"aria-valuenow": String(pct),
 				role: "meter",
 			})
-			.children(h.span.class("block h-full rounded-full bg-muted").attr("style", `width:${pct}%`)),
-		h.span.class("tabular text-right text-body text-text").children(String(pct)),
+			.children(h.span.class("meter-fill").attr("style", `width:${pct}%`)),
+		h.span.class("tabular meter-value").children(String(pct)),
 	];
 }
 function soundSection<M>(h: Html.H<M>, sound: Sound) {
@@ -154,20 +145,19 @@ function soundSection<M>(h: Html.H<M>, sound: Sound) {
 		.children(
 			sectionHeading(h, "dynamoi-sound", t("soundTitle"), t("soundEstimated")),
 			h.dl
-				.class("mt-1.5 grid grid-cols-3 gap-x-4")
+				.class("sound-stats")
 				.children(
 					...stats.map(([value, label]) =>
 						h.div
 							.key(label)
-							.class("flex flex-col-reverse")
 							.children(
-								h.dt.class("text-label text-muted").children(label),
-								h.dd.class("tabular text-section font-semibold text-text").children(value),
+								h.dt.class("note").children(label),
+								h.dd.class("tabular").children(value),
 							),
 					),
 				),
 			h.div
-				.class("mt-2 grid grid-cols-[6.5rem_1fr_1.75rem] items-center gap-x-3 gap-y-1")
+				.class("meters")
 				.children(
 					...meter(h, t("soundEnergy"), sound.energy),
 					...meter(h, t("soundDanceability"), sound.danceability),
@@ -209,35 +199,24 @@ const ArtistSection = Html.component({
 					.children(
 						panel
 							.trigger(
-								h.button.class(
-									"kbd-focus -mx-2 -my-1.5 flex w-[calc(100%+1rem)] cursor-pointer items-center gap-3 rounded-sm px-2 py-1.5 text-left transition-colors duration-150 enabled:hover:bg-hover disabled:cursor-default",
-								),
+								h.button.class("kbd-focus artist-toggle"),
 							)
 							.children(
 								h.span
-									.class("min-w-0 flex-1")
+									.class("artist-main")
 									.children(
-										h.span
-											.class("block truncate text-body font-medium text-text")
-											.children(artist?.name ?? h.props.name),
+										h.span.class("artist-name").children(artist?.name ?? h.props.name),
 										artist
 											? summary
-												? h.span
-														.class("tabular mt-0.5 block truncate text-label text-muted")
-														.children(summary)
+												? h.span.class("note tabular artist-summary").children(summary)
 												: null
-											: h.span.class("skeleton mt-1.5 block h-3 w-44").attr("aria-hidden", "true"),
+											: h.span.class("skeleton artist-loading").attr("aria-hidden", "true"),
 									),
-								canOpen
-									? ChevronIcon(
-											h,
-											`size-4 shrink-0 text-quiet motion-safe:transition-transform motion-safe:duration-200${model.open ? " rotate-180" : ""}`,
-										)
-									: null,
+								canOpen ? ChevronIcon(h, model.open ? "chevron is-open" : "chevron") : null,
 							),
-						panel.panel(h.div.class("mt-2 space-y-3"))?.children(
+						panel.panel(h.div.class("artist-panel"))?.children(
 							artist?.genres.length
-								? h.p.class("text-body text-text").children(artist.genres.join(", "))
+								? h.p.class("artist-genres").children(artist.genres.join(", "))
 								: null,
 							artist?.topCities.length
 								? h.div.children(
@@ -250,16 +229,15 @@ const ArtistSection = Html.component({
 												: null,
 										),
 										h.ol
-											.class("mt-1.5 space-y-1")
+											.class("cities")
 											.attr("aria-labelledby", "dynamoi-cities")
 											.children(
 												...artist.topCities.map((city) =>
 													h.li
 														.key(`${city.country}:${city.city}`)
-														.class("grid grid-cols-[1fr_auto] items-baseline gap-x-3")
 														.children(
 															h.span
-																.class("truncate text-body text-text")
+																.class("city")
 																.children(
 																	h.span
 																		.attr("aria-hidden", "true")
@@ -267,7 +245,7 @@ const ArtistSection = Html.component({
 																	city.city,
 																),
 															h.span
-																.class("tabular text-body text-muted")
+																.class("muted tabular")
 																.children(formatCompact(city.listeners)),
 														),
 												),
@@ -298,18 +276,16 @@ function loaded(h: Html.H<CardMessage>, release: Release, target: LookupTarget, 
 		!isAlbum && release.durationSec ? formatDuration(release.durationSec) : null,
 	].filter(Boolean);
 	const promotion = `https://dynamoi.com/smart-campaigns?${new URLSearchParams({ utm_campaign: "release-card", utm_content: release.itemType, utm_medium: "extension", utm_source: "chrome-extension" })}`;
-	return h.div.class("space-y-4").children(
+	return h.div.class("release").children(
 		h.div.children(
-			h.h2
-				.class("line-clamp-2 text-section font-semibold text-balance text-text")
-				.children(release.name ?? t("untitled")),
-			h.p.class("mt-1 text-body text-muted").children(artists ? `${kind} · ${artists}` : kind),
+			h.h2.class("release-title").children(release.name ?? t("untitled")),
+			h.p.class("muted release-by").children(artists ? `${kind} · ${artists}` : kind),
 			release.explicit || meta.length
 				? h.p
-						.class("tabular mt-0.5 flex items-center gap-2 text-body text-muted")
+						.class("muted tabular release-meta")
 						.children(
 							release.explicit
-								? h.span.class("font-semibold text-text").children(t("explicit"))
+								? h.span.class("release-explicit").children(t("explicit"))
 								: null,
 							release.explicit && meta.length
 								? h.span.attr("aria-hidden", "true").children("·")
@@ -319,28 +295,17 @@ function loaded(h: Html.H<CardMessage>, release: Release, target: LookupTarget, 
 				: null,
 		),
 		h.div
-			.class("flex items-center gap-3 rounded-md bg-sunken py-3 pr-2 pl-4")
+			.class("code-box")
 			.children(
 				h.div
-					.class("min-w-0 flex-1")
+					.class("code-main")
 					.children(
-						h.p.class("text-label font-semibold text-quiet").children(codeLabel),
+						h.p.class("kicker").children(codeLabel),
 						code
-							? h.p
-									.class(
-										"tabular mt-0.5 text-value font-medium tracking-wide break-all text-text select-all",
-									)
-									.children(code)
-							: h.p.class("mt-0.5 text-body text-muted").children(t("notAvailable")),
+							? h.p.class("tabular code-value").children(code)
+							: h.p.class("muted code-missing").children(t("notAvailable")),
 					),
-				code
-					? copy(
-							h,
-							codeLabel,
-							code,
-							"size-10 justify-center rounded-sm text-muted hover:bg-hover hover:text-text",
-						)
-					: null,
+				code ? copy(h, codeLabel, code, "copy-code") : null,
 			),
 		release.sound ? soundSection(h, release.sound) : null,
 		h.dl.children(
@@ -371,23 +336,18 @@ function loaded(h: Html.H<CardMessage>, release: Release, target: LookupTarget, 
 			: null,
 		storeLinks.length
 			? h.section.attr("aria-labelledby", "dynamoi-also-on").children(
-					h.h3
-						.class("text-label font-semibold text-quiet")
-						.attr("id", "dynamoi-also-on")
-						.children(t("alsoOn")),
-					h.ul.class("mt-2 flex flex-wrap gap-1.5").children(
+					h.h3.class("kicker").attr("id", "dynamoi-also-on").children(t("alsoOn")),
+					h.ul.class("stores").children(
 						...storeLinks.map((link) =>
 							h.li.key(link.service).children(
 								h.a
-									.class(
-										"kbd-focus inline-flex items-center gap-1 rounded-sm bg-raised px-2.5 py-1.5 text-body text-text transition-colors duration-150 hover:bg-hover",
-									)
+									.class("kbd-focus store")
 									.attr("href", link.url)
 									.attr("target", "_blank")
 									.attr("rel", "noopener noreferrer")
 									.children(
 										serviceName(link.service),
-										ExternalIcon(h, "size-3 text-quiet"),
+										ExternalIcon(h, "store-icon"),
 										h.span.class("sr-only").children(t("opensInNewTab")),
 									),
 							),
@@ -395,25 +355,17 @@ function loaded(h: Html.H<CardMessage>, release: Release, target: LookupTarget, 
 					),
 				)
 			: null,
-		h.div.class("flex flex-wrap items-center justify-between gap-x-4 gap-y-2").children(
-			copy(
-				h,
-				t("copySheet"),
-				releaseSheet(release, spotifyUrl),
-				"min-h-9 rounded-sm bg-raised px-3 text-body font-medium text-text hover:bg-hover",
-				t("copySheet"),
-			),
+		h.div.class("release-actions").children(
+			copy(h, t("copySheet"), releaseSheet(release, spotifyUrl), "copy-sheet", t("copySheet")),
 			h.a
-				.class(
-					"kbd-focus inline-flex min-h-9 items-center gap-1 rounded-sm text-body text-ember underline-offset-4 hover:text-ember-hi hover:underline",
-				)
+				.class("kbd-focus promote")
 				.attr("href", promotion)
 				.attr("target", "_blank")
 				.attr("rel", "noopener noreferrer")
 				.attr("aria-label", `${t("promote")} ${t("opensInNewTab")}`)
 				.children(
 					t("promoteShort"),
-					ExternalIcon(h, "size-3"),
+					ExternalIcon(h, "promote-icon"),
 					h.span.class("sr-only").children(t("opensInNewTab")),
 				),
 		),
@@ -421,28 +373,28 @@ function loaded(h: Html.H<CardMessage>, release: Release, target: LookupTarget, 
 }
 function skeleton<M>(h: Html.H<M>) {
 	return h.div
-		.class("space-y-5")
+		.class("loading")
 		.attr("aria-busy", "true")
 		.children(
 			h.p.class("sr-only").attr("role", "status").children(t("loading")),
 			h.div
 				.attr("aria-hidden", "true")
-				.children(h.div.class("skeleton h-5 w-3/4"), h.div.class("skeleton mt-2 h-4 w-1/2")),
+				.children(h.div.class("skeleton sk-title"), h.div.class("skeleton sk-subtitle")),
 			h.div
-				.class("rounded-md bg-sunken px-4 py-3")
+				.class("loading-code")
 				.attr("aria-hidden", "true")
-				.children(h.div.class("skeleton h-3.5 w-10"), h.div.class("skeleton mt-2 h-6 w-48")),
+				.children(h.div.class("skeleton sk-label"), h.div.class("skeleton sk-code")),
 			h.div
-				.class("space-y-3")
+				.class("loading-lines")
 				.attr("aria-hidden", "true")
-				.children(h.div.class("skeleton h-4 w-2/3"), h.div.class("skeleton h-4 w-1/2")),
+				.children(h.div.class("skeleton sk-line"), h.div.class("skeleton sk-line-short")),
 			h.div
-				.class("flex gap-1.5")
+				.class("loading-chips")
 				.attr("aria-hidden", "true")
 				.children(
-					h.div.class("skeleton h-8 w-24"),
-					h.div.class("skeleton h-8 w-28"),
-					h.div.class("skeleton h-8 w-16"),
+					h.div.class("skeleton sk-chip"),
+					h.div.class("skeleton sk-chip"),
+					h.div.class("skeleton sk-chip"),
 				),
 		);
 }
@@ -491,14 +443,12 @@ export const ReleaseCard = Html.component({
 						? h.div
 								.attr("role", "status")
 								.children(
-									h.h2.class("text-section font-semibold text-text").children(t(error[0])),
-									h.p.class("mt-1 max-w-[34ch] text-body text-muted").children(t(error[1])),
+									h.h2.class("state-title").children(t(error[0])),
+									h.p.class("muted state-body").children(t(error[1])),
 									state.status !== "not_found"
 										? h.button
 												.attr("type", "button")
-												.class(
-													"kbd-focus mt-4 min-h-9 cursor-pointer rounded-sm bg-raised px-3 text-body font-medium text-text transition-colors duration-150 hover:bg-hover",
-												)
+												.class("kbd-focus retry")
 												.on("click", Message.Retry())
 												.children(t("retry"))
 										: null,
@@ -506,24 +456,21 @@ export const ReleaseCard = Html.component({
 						: null,
 			showRating && state.status === "found"
 				? h.div
-						.class("mt-5 rounded-md bg-sunken px-4 py-3")
+						.class("rate")
 						.children(
-							h.p.class("text-body text-muted").children(t("ratePrompt")),
+							h.p.class("muted").children(t("ratePrompt")),
 							h.div
-								.class("mt-2 flex gap-2")
+								.class("rate-actions")
 								.children(
 									h.button
 										.attr("type", "button")
-										.class(
-											"kbd-focus min-h-9 cursor-pointer rounded-sm px-2 text-body font-medium text-ember hover:text-ember-hi",
-										)
+										.class("kbd-focus rate-yes")
 										.on("click", Message.Rate())
 										.children(t("rateAction")),
 									h.button
 										.attr("type", "button")
-										.class(
-											"kbd-focus min-h-9 cursor-pointer rounded-sm px-2 text-body text-muted hover:text-text",
-										)
+										.class("kbd-focus rate-no")
+
 										.on("click", Message.DismissRating())
 										.children(t("rateDismiss")),
 								),

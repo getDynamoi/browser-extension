@@ -36,18 +36,17 @@ const SiteAccess = Html.component({
 		],
 		view: (h, model) =>
 			h.section
-				.class("mt-5")
+				.class("site-access")
 				.attr("aria-label", t("firefoxAccessTitle"))
 				.prop("hidden", model.granted !== false)
 				.children(
 					model.granted === false
-						? h.p.class("text-body text-muted").children(t("firefoxAccessBody"))
+						? h.p.class("muted").children(t("firefoxAccessBody"))
 						: null,
 					model.granted === false
 						? h.button
-								.class(
-									"kbd-focus mt-3 min-h-11 cursor-pointer rounded-sm bg-ember px-4 text-body font-semibold text-ink hover:bg-ember-hi",
-								)
+								.class("kbd-focus cta site-access-grant")
+
 								.attr("type", "button")
 								.on("click", Message.Requested())
 								.children(t("firefoxAccessTitle"))

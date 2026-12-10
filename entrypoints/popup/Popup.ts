@@ -110,12 +110,12 @@ const Popup = Html.component({
 			});
 		},
 		view: (h, model) =>
-			h.main.class("w-[25rem] p-5").children(
+			h.main.class("popup").children(
 				h.header
-					.class("flex items-center justify-between")
+					.class("popup-head")
 					.children(
 						h.a
-							.class("kbd-focus -m-1 inline-flex items-center gap-2 rounded-sm p-1")
+							.class("kbd-focus brand")
 							.attr(
 								"href",
 								"https://dynamoi.com/?utm_source=chrome-extension&utm_medium=extension&utm_campaign=popup",
@@ -123,29 +123,21 @@ const Popup = Html.component({
 							.attr("target", "_blank")
 							.attr("rel", "noopener noreferrer")
 							.children(
-								BloomMark(h, "size-5"),
-								h.img
-									.class("h-3.5 w-auto")
-									.attr("alt", "Dynamoi")
-									.attr("src", "/dynamoi-wordmark.svg"),
+								BloomMark(h, "brand-mark"),
+								h.img.class("brand-word").attr("alt", "Dynamoi").attr("src", "/dynamoi-wordmark.svg"),
 							),
 					),
 				import.meta.env.FIREFOX ? SiteAccess(h, {}) : null,
 				h.form
-					.class("mt-5")
+					.class("lookup")
 					.prop("noValidate", true)
 					.on("submit", Message.Submitted(), { preventDefault: true })
 					.children(
-						h.label
-							.class("text-label font-semibold text-quiet")
-							.attr("for", "dynamoi-lookup-input")
-							.children(t("popupInputLabel")),
-						h.div.class("mt-1.5 flex gap-2").children(
+						h.label.class("kicker").attr("for", "dynamoi-lookup-input").children(t("popupInputLabel")),
+						h.div.class("lookup-row").children(
 							h.input
 								.ref(InputRef)
-								.class(
-									"kbd-focus min-h-10 min-w-0 flex-1 rounded-sm bg-field px-3 text-body text-text caret-ember placeholder:text-faint aria-invalid:shadow-[0_0_0_2px_var(--color-danger)]",
-								)
+								.class("kbd-focus lookup-input")
 								.attr("id", "dynamoi-lookup-input")
 								.attr("aria-invalid", model.invalid ? "true" : "false")
 								.attr("aria-describedby", model.invalid ? "dynamoi-lookup-error" : undefined)
@@ -154,23 +146,18 @@ const Popup = Html.component({
 								.prop("spellcheck", false)
 								.value(model.input)
 								.on("input", ({ value }) => Message.Changed({ value })),
-							h.button
-								.attr("type", "submit")
-								.class(
-									"kbd-focus min-h-10 cursor-pointer rounded-sm bg-ember px-4 text-body font-semibold text-ink transition-colors duration-150 hover:bg-ember-hi",
-								)
-								.children(t("popupSubmit")),
+							h.button.attr("type", "submit").class("kbd-focus cta lookup-submit").children(t("popupSubmit")),
 						),
 						model.invalid
 							? h.p
-									.class("mt-2 text-label text-danger")
+									.class("lookup-error")
 									.attr("id", "dynamoi-lookup-error")
 									.children(t("popupInvalid"))
 							: null,
 					),
 				model.target
 					? h.div
-							.class("mt-5 rounded-md bg-surface p-4")
+							.class("popup-result")
 							.children(
 								ReleaseCard(h, {
 									key: targetKey(model.target),
@@ -189,66 +176,50 @@ const Popup = Html.component({
 							)
 					: null,
 				h.section
-					.class("mt-6")
+					.class("recent")
 					.attr("aria-labelledby", "recent-heading")
 					.children(
 						h.div
-							.class("flex items-center justify-between")
+							.class("recent-head")
 							.children(
-								h.h2
-									.class("text-label font-semibold text-quiet")
-									.attr("id", "recent-heading")
-									.children(t("popupRecent")),
+								h.h2.class("kicker").attr("id", "recent-heading").children(t("popupRecent")),
 								model.history.length
 									? h.button
 											.attr("type", "button")
-											.class(
-												"kbd-focus cursor-pointer rounded-sm px-1 text-label text-quiet hover:text-text",
-											)
+											.class("kbd-focus recent-clear")
 											.on("click", Message.ClearHistory())
 											.children(t("popupClearHistory"))
 									: null,
 							),
 						model.history.length
-							? h.ul.class("-mx-2 mt-1.5 max-h-56 overflow-y-auto overscroll-contain").children(
+							? h.ul.class("recent-list").children(
 									...model.history.map((entry) =>
 										h.li.key(targetKey(entry.target)).children(
 											h.button
 												.attr("type", "button")
-												.class(
-													"kbd-focus flex w-full cursor-pointer items-baseline gap-3 rounded-sm px-2 py-2 text-left transition-colors duration-150 hover:bg-hover",
-												)
+												.class("kbd-focus recent-item")
 												.on("click", Message.Selected({ target: entry.target }))
 												.children(
 													h.span
-														.class("min-w-0 flex-1")
+														.class("recent-main")
 														.children(
-															h.span
-																.class("block truncate text-body text-text")
-																.children(entry.name ?? t("untitled")),
-															h.span
-																.class("block truncate text-label text-muted")
-																.children(entry.artists.join(", ")),
+															h.span.class("recent-name").children(entry.name ?? t("untitled")),
+															h.span.class("note recent-artists").children(entry.artists.join(", ")),
 														),
-													entry.code
-														? h.span
-																.class("tabular shrink-0 text-label text-quiet")
-																.children(entry.code)
-														: null,
+													entry.code ? h.span.class("tabular recent-code").children(entry.code) : null,
 												),
 										),
 									),
 								)
-							: h.p.class("mt-1.5 text-body text-muted").children(t("popupEmptyHistory")),
+							: h.p.class("muted recent-empty").children(t("popupEmptyHistory")),
 					),
 				h.footer
-					.class("mt-6 flex items-center justify-between gap-3 text-label text-quiet")
+					.class("popup-foot")
 					.children(
 						h.span.children(t("shortcutHint", model.shortcut)),
 						h.a
-							.class(
-								"kbd-focus shrink-0 rounded-sm underline-offset-4 hover:text-text hover:underline",
-							)
+							.class("kbd-focus")
+
 							.attr(
 								"href",
 								"https://dynamoi.com/?utm_source=chrome-extension&utm_medium=extension&utm_campaign=popup",

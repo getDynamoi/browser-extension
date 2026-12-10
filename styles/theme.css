@@ -3,9 +3,9 @@
  * packages/design-foundation/src/foundation.css (dark roles) and the
  * dashboard --ds-* type scale; this folder is mirrored as a standalone
  * public repo, so it cannot import the workspace package.
+ * WXT rewrites :root to :host for the content script's shadow root.
  */
-@theme static {
-	--color-*: initial;
+:root {
 	--color-ground: #0c0b0a;
 	--color-surface: #181715;
 	--color-raised: #22201e;
@@ -21,23 +21,21 @@
 	--color-ember-hi: #ec8a58;
 	--color-ink: #0c0b0a;
 	--color-success: oklch(0.78 0.16 150);
-	--color-warning: oklch(0.83 0.15 78);
 	--color-danger: oklch(0.7 0.19 22);
-	--color-transparent: transparent;
 
 	--font-sans: "Dynamoi Inter", "Inter", "Dynamoi Inter Fallback", system-ui, "Segoe UI",
 		"Helvetica Neue", Arial, sans-serif;
 
 	--text-label: 0.8125rem;
-	--text-label--line-height: 1.35;
+	--leading-label: 1.35;
 	--text-body: 0.875rem;
-	--text-body--line-height: 1.45;
+	--leading-body: 1.45;
 	--text-section: 1rem;
-	--text-section--line-height: 1.35;
+	--leading-section: 1.35;
 	--text-value: 1.25rem;
-	--text-value--line-height: 1.2;
+	--leading-value: 1.2;
 	--text-title: 1.75rem;
-	--text-title--line-height: 1.15;
+	--leading-title: 1.15;
 
 	--radius-xs: 4px;
 	--radius-sm: 6px;
@@ -45,29 +43,122 @@
 	--radius-card: 14px;
 
 	--shadow-pop: 0 8px 28px -6px oklch(0 0 0 / 0.55), 0 2px 8px -4px oklch(0 0 0 / 0.4);
-	--ease-state: cubic-bezier(0.2, 0, 0, 1);
+	--ease-color: cubic-bezier(0.4, 0, 0.2, 1);
 	--ease-entrance: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* An outline, not a box-shadow ring, so forced colors keeps it. */
-@utility kbd-focus {
-	outline: none;
-	&:focus-visible {
-		outline: 2px solid var(--color-ember);
-	}
+/* Reset: the parts of a modern base that these surfaces rely on. */
+*,
+::before,
+::after {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+	border: 0 solid;
+}
+html {
+	line-height: 1.5;
+	-webkit-text-size-adjust: 100%;
+	font-family: var(--font-sans);
+}
+h1,
+h2,
+h3 {
+	font-size: inherit;
+	font-weight: inherit;
+}
+a {
+	color: inherit;
+	text-decoration: inherit;
+}
+ol,
+ul {
+	list-style: none;
+}
+img,
+svg {
+	display: block;
+	vertical-align: middle;
+}
+img {
+	max-width: 100%;
+	height: auto;
+}
+button,
+input {
+	font: inherit;
+	font-feature-settings: inherit;
+	font-variation-settings: inherit;
+	letter-spacing: inherit;
+	color: inherit;
+	background-color: transparent;
+	border-radius: 0;
+	opacity: 1;
+}
+[hidden]:where(:not([hidden="until-found"])) {
+	display: none !important;
 }
 
-@utility tabular {
+/* An outline, not a box-shadow ring, so forced colors keeps it. */
+.kbd-focus {
+	outline: none;
+}
+.kbd-focus:focus-visible {
+	outline: 2px solid var(--color-ember);
+}
+
+.tabular {
 	font-variant-numeric: tabular-nums;
 	font-feature-settings: "tnum", "cv02", "cv03", "cv04", "cv11";
 }
 
-@keyframes card-in {
-	from {
-		opacity: 0;
-		transform: translateY(-6px) scale(0.985);
-		filter: blur(2px);
-	}
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border-width: 0;
+}
+
+/* Shared roles: a semibold quiet label, a muted note, muted body copy. */
+.kicker,
+.note {
+	font-size: var(--text-label);
+	line-height: var(--leading-label);
+}
+.kicker {
+	font-weight: 600;
+	color: var(--color-quiet);
+}
+.note {
+	color: var(--color-muted);
+}
+.muted {
+	font-size: var(--text-body);
+	line-height: var(--leading-body);
+	color: var(--color-muted);
+}
+
+/* The Dynamoi mark and wordmark, linked to dynamoi.com. */
+.brand {
+	margin: -0.25rem;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	border-radius: var(--radius-sm);
+	padding: 0.25rem;
+}
+.brand-mark {
+	width: 1.25rem;
+	height: 1.25rem;
+}
+.brand-word {
+	width: auto;
+	height: 0.875rem;
 }
 
 @keyframes shimmer {
@@ -76,34 +167,22 @@
 	}
 }
 
-/* Motion opts in per rule: colour transitions stay for reduced-motion users. */
-@utility animate-card-in {
-	@media (prefers-reduced-motion: no-preference) {
-		animation: card-in 240ms var(--ease-entrance) both;
-	}
-}
-
 /* The highlight slides on the compositor; reduced motion keeps a still block. */
-@utility skeleton {
+.skeleton {
 	position: relative;
 	overflow: hidden;
 	border-radius: var(--radius-xs);
 	background: var(--color-raised);
-	&::after {
-		content: "";
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(
-			90deg,
-			transparent 0%,
-			var(--color-hover) 50%,
-			transparent 100%
-		);
-		translate: -100% 0;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		&::after {
-			animation: shimmer 1.4s linear infinite;
-		}
+}
+.skeleton::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(90deg, transparent 0%, var(--color-hover) 50%, transparent 100%);
+	translate: -100% 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.skeleton::after {
+		animation: shimmer 1.4s linear infinite;
 	}
 }

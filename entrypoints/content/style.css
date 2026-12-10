@@ -1,18 +1,24 @@
-@import "tailwindcss";
 @import "../../styles/theme.css";
+@import "../../styles/release-card.css";
 
 :host {
 	all: initial;
 }
 
-.card-root {
-	/* The card is always dark; :host { all: initial } would otherwise leave native UI light. */
-	color-scheme: dark;
-	font-family: var(--font-sans);
-	color: var(--color-text);
-	-webkit-font-smoothing: antialiased;
+/* The floating card; the card is always dark, and :host { all: initial } would otherwise leave native UI light. */
+.card { position: fixed; top: 4.5rem; right: 1rem; z-index: 2147483000; width: 22.5rem; max-height: calc(100svh - 6rem); overflow-y: auto; overscroll-behavior: contain; border-radius: var(--radius-card); background-color: var(--color-surface); padding: 1.25rem; box-shadow: var(--shadow-pop); color-scheme: dark; font-family: var(--font-sans); color: var(--color-text); -webkit-font-smoothing: antialiased; }
+.card ::selection { background: color-mix(in srgb, var(--color-ember) 30%, transparent); }
+.card-head { margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; }
+.card-close { margin-right: -0.375rem; display: inline-flex; width: 2rem; height: 2rem; cursor: pointer; align-items: center; justify-content: center; border-radius: var(--radius-sm); color: var(--color-quiet); transition: color 150ms var(--ease-color), background-color 150ms var(--ease-color), outline-color 150ms var(--ease-color); }
+.card-close-icon { width: 1rem; height: 1rem; }
+@media (hover: hover) {
+	.card-close:hover { background-color: var(--color-hover); color: var(--color-text); }
 }
 
-.card-root ::selection {
-	background: color-mix(in srgb, var(--color-ember) 30%, transparent);
+@keyframes card-in {
+	from { opacity: 0; transform: translateY(-6px) scale(0.985); filter: blur(2px); }
+}
+/* Motion opts in: colour transitions stay for reduced-motion users. */
+@media (prefers-reduced-motion: no-preference) {
+	.card { animation: card-in 240ms var(--ease-entrance) both; }
 }

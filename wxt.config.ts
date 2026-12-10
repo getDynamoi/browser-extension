@@ -54,7 +54,7 @@ export default defineConfig({
 			"patches/*.patch",
 			"{apps,packages,infra}/*/package.json",
 			"scripts/package.json",
-			"apps/chrome-extension/{AGENTS.md,README.md,LICENSE,*.json,*.ts,*.mjs}",
+			"apps/chrome-extension/{AGENTS.md,README.md,LICENSE,*.json,*.ts}",
 			"apps/chrome-extension/{entrypoints,components,lib,styles,public,scripts}/**",
 		],
 	},

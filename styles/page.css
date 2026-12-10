@@ -36,6 +36,16 @@ body {
 :root {
 	scrollbar-color: var(--color-control) transparent;
 }
-:where(html, [class*="overflow-"]) {
+:where(html) {
 	scrollbar-width: thin;
 }
+
+/* The ember call to action; each page sets its own size. */
+.cta { cursor: pointer; border-radius: var(--radius-sm); background-color: var(--color-ember); font-size: var(--text-body); line-height: var(--leading-body); font-weight: 600; color: var(--color-ink); }
+@media (hover: hover) {
+	.cta:hover { background-color: var(--color-ember-hi); }
+}
+
+/* Firefox can withhold site access; both pages offer to grant it. */
+.site-access { margin-top: 1.25rem; }
+.site-access-grant { margin-top: 0.75rem; min-height: 2.75rem; padding-inline: 1rem; }
