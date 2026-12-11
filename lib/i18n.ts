@@ -1,3 +1,4 @@
+import { DateTime, Option } from "effect";
 import type messages from "../public/_locales/en/messages.json";
 import { browser } from "./browser-sdk.adapter";
 /** Localized UI string from public/_locales; English is the default locale. */
@@ -18,10 +19,21 @@ export function formatReleaseDate(value: string | null): string | null {
 	const [year, month, day] = value.split("-").map(Number);
 	if (!year) return value;
 	if (!(month && day)) return String(year);
-	return new Intl.DateTimeFormat(uiLanguage(), {
-		day: "numeric",
-		month: "long",
-		timeZone: "UTC",
-		year: "numeric",
-	}).format(new Date(Date.UTC(year, month - 1, day)));
+	const date = Option.getOrThrowWith(
+		DateTime.make({
+			year: year > 0 && year < 100 ? year + 1900 : year,
+			month,
+			day,
+		}),
+		() => new RangeError("Invalid time value"),
+	);
+	return DateTime.formatIntl(
+		date,
+		new Intl.DateTimeFormat(uiLanguage(), {
+			day: "numeric",
+			month: "long",
+			timeZone: "UTC",
+			year: "numeric",
+		}),
+	);
 }

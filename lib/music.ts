@@ -1,3 +1,4 @@
+import { DateTime, Option } from "effect";
 import type { Sound } from "./api";
 import { t, uiLanguage } from "./i18n";
 
@@ -55,11 +56,17 @@ export function formatCompact(value: number): string {
 }
 
 export function formatShortDate(value: string): string {
-	return new Intl.DateTimeFormat(uiLanguage(), {
-		day: "numeric",
-		month: "short",
-		timeZone: "UTC",
-	}).format(new Date(value));
+	return DateTime.formatIntl(
+		Option.getOrThrowWith(
+			DateTime.make(value),
+			() => new RangeError("Invalid time value"),
+		),
+		new Intl.DateTimeFormat(uiLanguage(), {
+			day: "numeric",
+			month: "short",
+			timeZone: "UTC",
+		}),
+	);
 }
 
 export function countryName(code: string): string {
