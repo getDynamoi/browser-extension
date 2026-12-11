@@ -19,6 +19,8 @@
 					"flatMapIdentityToFlatten": "error",
 					"flatMapToTap": "error",
 					"forLoopPushToForEach": "error",
+					"globalJson": "error",
+					"globalJsonInEffect": "error",
 					"mapConstToAs": "error",
 					"mapMapErrorToMapBoth": "error",
 					"mapSomeToAsSome": "error",

@@ -1,12 +1,24 @@
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
+import { Result, Schema } from "effect";
+
+const ManifestJson = Schema.fromJsonString(
+	Schema.Struct({
+		manifest_version: Schema.optionalKey(Schema.Unknown),
+		browser_specific_settings: Schema.optionalKey(Schema.Unknown),
+		background: Schema.optionalKey(Schema.Unknown),
+	}),
+);
 
 for (const browser of ["chrome", "firefox"]) {
-	const manifest = JSON.parse(
-		await readFile(
-			new URL(`../.output/${browser}-mv3/manifest.json`, import.meta.url),
-			"utf8",
+	const manifest = Result.getOrThrowWith(
+		Schema.decodeResult(ManifestJson)(
+			await readFile(
+				new URL(`../.output/${browser}-mv3/manifest.json`, import.meta.url),
+				"utf8",
+			),
 		),
+		(error) => error,
 	);
 	assert.equal(manifest.manifest_version, 3);
 	if (browser === "firefox") {
