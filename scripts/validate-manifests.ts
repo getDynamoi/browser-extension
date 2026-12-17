@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { Result, Schema } from "effect";
 
@@ -13,7 +13,7 @@ const ManifestJson = Schema.fromJsonString(
 for (const browser of ["chrome", "firefox"]) {
 	const manifest = Result.getOrThrowWith(
 		Schema.decodeResult(ManifestJson)(
-			await readFile(
+			readFileSync(
 				new URL(`../.output/${browser}-mv3/manifest.json`, import.meta.url),
 				"utf8",
 			),

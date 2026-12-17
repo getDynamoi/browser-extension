@@ -7,58 +7,53 @@ import { browser as nativeBrowser } from "wxt/browser";
 // The platform namespace belongs at this SDK boundary, preserving native Firefox promises.
 export const browser = import.meta.env.FIREFOX ? nativeBrowser : chrome;
 
-export class BrowserSdkError extends Data.TaggedError("BrowserSdkError")<{
+class BrowserSdkError extends Data.TaggedError("BrowserSdkError")<{
 	readonly operation: string;
 	readonly cause: unknown;
 }> {}
 
 /** Exact WebExtension Promise operations. Business state and retries live in native services. */
+export const browserOperation = <A>(operation: string, run: () => Promise<A>) =>
+	Effect.tryPromise({
+		try: run,
+		catch: (cause) => new BrowserSdkError({ operation, cause }),
+	});
 export const sendRuntimeMessage = (message: unknown) =>
-	Effect.tryPromise({
-		try: () => browser.runtime.sendMessage<unknown>(message),
-		catch: (cause) => new BrowserSdkError({ operation: "runtime.sendMessage", cause }),
-	});
+	browserOperation("runtime.sendMessage", () =>
+		browser.runtime.sendMessage<unknown>(message),
+	);
 export const getStored = (area: "local" | "session", key: string) =>
-	Effect.tryPromise({
-		try: () => browser.storage[area].get(key),
-		catch: (cause) => new BrowserSdkError({ operation: `storage.${area}.get`, cause }),
-	});
-export const setStored = (area: "local" | "session", values: Record<string, unknown>) =>
-	Effect.tryPromise({
-		try: () => browser.storage[area].set(values),
-		catch: (cause) => new BrowserSdkError({ operation: `storage.${area}.set`, cause }),
-	});
+	browserOperation(`storage.${area}.get`, () => browser.storage[area].get(key));
+export const setStored = (
+	area: "local" | "session",
+	values: Record<string, unknown>,
+) =>
+	browserOperation(`storage.${area}.set`, () =>
+		browser.storage[area].set(values),
+	);
 export const removeStored = (key: string) =>
-	Effect.tryPromise({
-		try: () => browser.storage.local.remove(key),
-		catch: (cause) => new BrowserSdkError({ operation: "storage.local.remove", cause }),
-	});
+	browserOperation("storage.local.remove", () =>
+		browser.storage.local.remove(key),
+	);
 export const readBrowserCommands = () =>
-	Effect.tryPromise({
-		try: () => browser.commands.getAll(),
-		catch: (cause) => new BrowserSdkError({ operation: "commands.getAll", cause }),
-	});
+	browserOperation("commands.getAll", () => browser.commands.getAll());
 export const readActiveTabs = () =>
-	Effect.tryPromise({
-		try: () => browser.tabs.query({ active: true, currentWindow: true }),
-		catch: (cause) => new BrowserSdkError({ operation: "tabs.query", cause }),
-	});
+	browserOperation("tabs.query", () =>
+		browser.tabs.query({ active: true, currentWindow: true }),
+	);
 export const writeClipboard = (text: string) =>
-	Effect.tryPromise({
-		try: () => navigator.clipboard.writeText(text),
-		catch: (cause) => new BrowserSdkError({ operation: "clipboard.writeText", cause }),
-	});
+	browserOperation("clipboard.writeText", () =>
+		navigator.clipboard.writeText(text),
+	);
 const origins = ["https://open.spotify.com/*", "https://dynamoi.com/*"];
 export const containsSiteAccess = () =>
-	Effect.tryPromise({
-		try: () => browser.permissions.contains({ origins }),
-		catch: (cause) => new BrowserSdkError({ operation: "permissions.contains", cause }),
-	});
+	browserOperation("permissions.contains", () =>
+		browser.permissions.contains({ origins }),
+	);
 export const requestSiteAccess = () =>
-	Effect.tryPromise({
-		try: () => browser.permissions.request({ origins }),
-		catch: (cause) => new BrowserSdkError({ operation: "permissions.request", cause }),
-	});
+	browserOperation("permissions.request", () =>
+		browser.permissions.request({ origins }),
+	);
 export const siteAccessChanges = Stream.callback<void>((queue) =>
 	Effect.acquireRelease(
 		Effect.sync(() => {
