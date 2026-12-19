@@ -38,6 +38,4 @@ for (const browser of ["chrome", "firefox"]) {
 		assert.deepEqual(manifest.background, { service_worker: "background.js" });
 	}
 }
-console.log(
-	"Chrome/Firefox MV3 identity, consent and background manifests: PASS",
-);
+process.stdout.write("Chrome/Firefox MV3 identity, consent and background manifests: PASS\n");

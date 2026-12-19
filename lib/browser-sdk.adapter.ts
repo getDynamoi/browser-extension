@@ -10,7 +10,11 @@ export const browser = import.meta.env.FIREFOX ? nativeBrowser : chrome;
 class BrowserSdkError extends Data.TaggedError("BrowserSdkError")<{
 	readonly operation: string;
 	readonly cause: unknown;
-}> {}
+}> {
+	override get message() {
+		return "Browser SDK failed.";
+	}
+}
 
 /** Exact WebExtension Promise operations. Business state and retries live in native services. */
 export const browserOperation = <A>(operation: string, run: () => Promise<A>) =>
