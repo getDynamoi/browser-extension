@@ -1,5 +1,5 @@
 import * as Effect from "effect/Effect";
-import * as Fiber from "effect/Fiber";
+import { mountExtension } from "../../lib/mount.entrypoint";
 import * as Layer from "effect/Layer";
 import { BrowserHost } from "effect/ui/html";
 import { defineContentScript } from "wxt/utils/define-content-script";
@@ -22,7 +22,7 @@ export default defineContentScript({
 	matches: ["https://open.spotify.com/*"],
 	cssInjectionMode: "ui",
 	main(ctx) {
-		const fiber = Effect.runFork(
+		const unmount = mountExtension(
 			Effect.scoped(
 				Effect.gen(function* () {
 					ensureFont();
@@ -42,8 +42,6 @@ export default defineContentScript({
 				}),
 			),
 		);
-		ctx.onInvalidated(() => {
-			Effect.runFork(Fiber.interrupt(fiber));
-		});
+		ctx.onInvalidated(unmount);
 	},
 });
