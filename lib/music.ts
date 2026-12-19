@@ -76,7 +76,8 @@ export function countryName(code: string): string {
 				type: "region",
 			}).of(code) ?? code
 		);
-	} catch {
+	} catch (cause) {
+		if (!(cause instanceof RangeError)) throw cause;
 		return code;
 	}
 }

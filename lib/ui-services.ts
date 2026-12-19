@@ -80,12 +80,8 @@ export class ReadActiveTarget extends Command.Service<ReadActiveTarget>()(
 	static readonly layer = this.toLayer(() =>
 		readActiveTabs().pipe(
 			Effect.map((tabs) => {
-				try {
-					const url = new URL(tabs[0]?.url ?? "");
-					return url.hostname === "open.spotify.com" ? targetFromSpotifyPath(url.pathname) : null;
-				} catch {
-					return null;
-				}
+				const url = URL.parse(tabs[0]?.url ?? "");
+				return url?.hostname === "open.spotify.com" ? targetFromSpotifyPath(url.pathname) : null;
 			}),
 			Effect.orElseSucceed(() => null),
 		),

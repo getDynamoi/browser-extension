@@ -28,13 +28,9 @@ export function targetFromInput(raw: string): LookupTarget | null {
 	if ((uri?.[1] === "album" || uri?.[1] === "track") && uri[2]) {
 		return { by: "spotify", itemType: uri[1], value: uri[2] };
 	}
-	try {
-		const url = new URL(input);
-		if (url.hostname === "open.spotify.com") {
-			return targetFromSpotifyPath(url.pathname);
-		}
-	} catch {
-		// Not a URL; try a code below.
+	const url = URL.parse(input);
+	if (url?.hostname === "open.spotify.com") {
+		return targetFromSpotifyPath(url.pathname);
 	}
 	const code = input.replace(/[\s-]/g, "").toUpperCase();
 	if (UPC.test(code)) {
