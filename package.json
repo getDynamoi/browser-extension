@@ -6,10 +6,10 @@
 	"type": "module",
 	"scripts": {
 		"dev": "wxt",
-		"build": "wxt build",
-		"typecheck": "wxt prepare && effect-tsgo tsrs@7.1.0-beta.tsrs9 --noEmit -p tsconfig.json",
-		"postinstall": "wxt prepare",
-		"build:firefox": "wxt build -b firefox",
+		"build": "bun --bun wxt build",
+		"typecheck": "bun --bun wxt prepare && effect-tsgo tsrs@7.1.0-beta.tsrs9 --noEmit -p tsconfig.json",
+		"postinstall": "bun --bun wxt prepare",
+		"build:firefox": "bun --bun wxt build -b firefox",
 		"zip:firefox": "wxt zip -b firefox",
 		"validate": "bun run build && bun run build:firefox && bun scripts/validate-manifests.ts"
 	},
