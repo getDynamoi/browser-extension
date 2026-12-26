@@ -1,5 +1,5 @@
-import { DateTime, Option } from "effect";
-import type { Sound } from "./api";
+import * as Schema from "effect/Schema";
+import { DurationSeconds, type Sound } from "./api";
 import { t, uiLanguage } from "./i18n";
 
 /** Camelot wheel numbers by pitch class; A is minor, B is major. */
@@ -20,7 +20,8 @@ export function camelot(sound: Sound): string {
 }
 
 /** Track length as a player clock ("3:05") in the loaded catalog language's digits and separator. */
-export function formatDuration(seconds: number): string {
+export function formatDuration(seconds: number): string | null {
+	if (!Schema.is(DurationSeconds)(seconds)) return null;
 	const s = Math.round(seconds);
 	const h = Math.floor(s / 3600);
 	const m = Math.floor((s % 3600) / 60);
@@ -55,20 +56,6 @@ export function formatCompact(value: number): string {
 	}).format(value);
 }
 
-export function formatShortDate(value: string): string {
-	return DateTime.formatIntl(
-		Option.getOrThrowWith(
-			DateTime.make(value),
-			() => new RangeError("Invalid time value"),
-		),
-		new Intl.DateTimeFormat(uiLanguage(), {
-			day: "numeric",
-			month: "short",
-			timeZone: "UTC",
-		}),
-	);
-}
-
 export function countryName(code: string): string {
 	try {
 		return (
@@ -83,6 +70,7 @@ export function countryName(code: string): string {
 }
 
 export function countryFlag(code: string): string {
+	if (!/^[a-z]{2}$/iu.test(code)) return "";
 	return String.fromCodePoint(
 		...[...code.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0)),
 	);

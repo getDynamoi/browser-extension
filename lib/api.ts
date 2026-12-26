@@ -3,48 +3,56 @@ import * as Schema from "effect/Schema";
 import { HttpClient } from "effect/http";
 import { ItemTypeSchema, type LookupTarget } from "./target";
 
+// A damaged optional field must not hide the release or artist.
+const metadata = <S extends Schema.Constraint>(schema: S) =>
+	Schema.NullOr(schema).pipe(Schema.catchDecoding(() => Effect.succeedSome(null)));
+
+export const DurationSeconds = Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER }));
+const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+const unit = Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 1 }));
+
 /** Audio analysis of the page's own track version; values 0..1 except bpm. */
 const SoundSchema = Schema.Struct({
-	bpm: Schema.Number,
-	danceability: Schema.Number,
-	energy: Schema.Number,
-	key: Schema.Number,
+	bpm: Schema.Finite.check(Schema.isGreaterThan(0)),
+	danceability: unit,
+	energy: unit,
+	key: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 11 })),
 	mode: Schema.Literals([0, 1]),
-	valence: Schema.Number,
+	valence: unit,
 });
 export type Sound = typeof SoundSchema.Type;
 const PlaylistReachSchema = Schema.Struct({
 	asOf: Schema.String,
-	count: Schema.Number,
-	editorial: Schema.Number,
+	count: count,
+	editorial: count,
 });
 const ArtistProfileSchema = Schema.Struct({
 	country: Schema.NullOr(Schema.String),
 	genres: Schema.Array(Schema.String),
-	listenersAsOf: Schema.NullOr(Schema.String),
-	monthlyListeners: Schema.NullOr(Schema.Number),
+	listenersAsOf: metadata(Schema.String),
+	monthlyListeners: metadata(count),
 	name: Schema.String,
 	topCities: Schema.Array(
-		Schema.Struct({ city: Schema.String, country: Schema.String, listeners: Schema.Number }),
+		Schema.Struct({ city: Schema.String, country: Schema.String, listeners: count }),
 	),
 });
 const ReleaseSchema = Schema.Struct({
 	artistKey: Schema.optionalKey(Schema.NullOr(Schema.String)),
 	artists: Schema.Array(Schema.String),
 	distributor: Schema.optionalKey(Schema.NullOr(Schema.String)),
-	durationSec: Schema.optionalKey(Schema.NullOr(Schema.Number)),
+	durationSec: Schema.optionalKey(metadata(DurationSeconds)),
 	explicit: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
-	playlists: Schema.optionalKey(Schema.NullOr(PlaylistReachSchema)),
+	playlists: Schema.optionalKey(metadata(PlaylistReachSchema)),
 	pLine: Schema.optionalKey(Schema.NullOr(Schema.String)),
 	producers: Schema.optionalKey(Schema.Array(Schema.String)),
-	sound: Schema.optionalKey(Schema.NullOr(SoundSchema)),
-	totalTracks: Schema.optionalKey(Schema.NullOr(Schema.Number)),
+	sound: Schema.optionalKey(metadata(SoundSchema)),
+	totalTracks: Schema.optionalKey(metadata(count)),
 	isrc: Schema.NullOr(Schema.String),
 	itemType: ItemTypeSchema,
 	label: Schema.NullOr(Schema.String),
 	links: Schema.Array(Schema.Struct({ service: Schema.String, url: Schema.String })),
 	name: Schema.NullOr(Schema.String),
-	releaseDate: Schema.NullOr(Schema.String),
+	releaseDate: metadata(Schema.String),
 	upc: Schema.NullOr(Schema.String),
 });
 export type Release = typeof ReleaseSchema.Type;

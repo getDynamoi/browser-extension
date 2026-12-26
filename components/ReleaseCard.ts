@@ -5,14 +5,13 @@ import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Collapsible } from "effect/ui/kit";
 import { ArtistResultSchema, LookupResultSchema, type Release, type Sound } from "../lib/api";
-import { formatReleaseDate, t } from "../lib/i18n";
+import { formatCalendarDate, formatReleaseDate, t } from "../lib/i18n";
 import {
 	camelot,
 	countryFlag,
 	countryName,
 	formatCompact,
 	formatDuration,
-	formatShortDate,
 	keyName,
 } from "../lib/music";
 import { serviceName } from "../lib/services";
@@ -177,6 +176,7 @@ const ArtistSection = Html.component({
 	view: (h, model) => {
 		if (h.props.state.status === "none") return h.span.prop("hidden", true);
 		const artist = h.props.state.status === "found" ? h.props.state.artist : null;
+		const asOf = artist?.listenersAsOf ? formatCalendarDate(artist.listenersAsOf, "short") : null;
 		const summary = artist
 			? [
 					artist.monthlyListeners !== null
@@ -224,9 +224,7 @@ const ArtistSection = Html.component({
 											h,
 											"dynamoi-cities",
 											t("artistTopCities"),
-											artist.listenersAsOf
-												? t("asOf", formatShortDate(artist.listenersAsOf))
-												: null,
+											asOf ? t("asOf", asOf) : null,
 										),
 										h.ol
 											.class("cities")

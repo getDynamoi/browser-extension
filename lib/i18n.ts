@@ -14,26 +14,22 @@ export function uiLanguage(): string {
 	return t("uiLanguage");
 }
 
+export function formatCalendarDate(value: string, month: "long" | "short"): string | null {
+	return Option.match(DateTime.make(value), {
+		onNone: () => null,
+		onSome: (date) => DateTime.formatIsoDateUtc(date) === value
+			? DateTime.formatIntl(date, new Intl.DateTimeFormat(uiLanguage(), {
+					day: "numeric",
+					month,
+					timeZone: "UTC",
+					...(month === "long" ? { year: "numeric" } : {}),
+				}))
+			: null,
+	});
+}
+
 export function formatReleaseDate(value: string | null): string | null {
 	if (!value) return null;
-	const [year, month, day] = value.split("-").map(Number);
-	if (!year) return value;
-	if (!(month && day)) return String(year);
-	const date = Option.getOrThrowWith(
-		DateTime.make({
-			year: year > 0 && year < 100 ? year + 1900 : year,
-			month,
-			day,
-		}),
-		() => new RangeError("Invalid time value"),
-	);
-	return DateTime.formatIntl(
-		date,
-		new Intl.DateTimeFormat(uiLanguage(), {
-			day: "numeric",
-			month: "long",
-			timeZone: "UTC",
-			year: "numeric",
-		}),
-	);
+	if (/^\d{4}(?:-(?:0[1-9]|1[0-2]))?$/u.test(value)) return value.slice(0, 4);
+	return formatCalendarDate(value, "long");
 }
