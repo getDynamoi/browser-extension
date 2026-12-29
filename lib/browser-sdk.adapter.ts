@@ -26,8 +26,21 @@ export const sendRuntimeMessage = (message: unknown) =>
 	browserOperation("runtime.sendMessage", () =>
 		browser.runtime.sendMessage<unknown>(message),
 	);
-export const getStored = (area: "local" | "session", key: string) =>
-	browserOperation(`storage.${area}.get`, () => browser.storage[area].get(key));
+export const getStored = (
+	area: "local" | "session",
+	key: string,
+): Effect.Effect<Record<string, unknown>, BrowserSdkError> =>
+	browserOperation(`storage.${area}.get`, () =>
+		import.meta.env.FIREFOX
+			? nativeBrowser.storage[area].get(key)
+			: chrome.storage[area].get(key),
+	);
+export const sendTabMessage = (tabId: number, message: unknown) =>
+	browserOperation("tabs.sendMessage", () =>
+		import.meta.env.FIREFOX
+			? nativeBrowser.tabs.sendMessage(tabId, message)
+			: chrome.tabs.sendMessage(tabId, message),
+	);
 export const setStored = (
 	area: "local" | "session",
 	values: Record<string, unknown>,

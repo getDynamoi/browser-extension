@@ -3,7 +3,7 @@ import * as Exit from "effect/Exit";
 import * as ManagedRuntime from "effect/ManagedRuntime";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { browser, browserOperation } from "./browser-sdk.adapter";
+import { browser, sendTabMessage } from "./browser-sdk.adapter";
 import { BackgroundLookup } from "./background-service";
 import { t } from "./i18n";
 import { ToBackgroundSchema, type ToContent } from "./messages";
@@ -89,10 +89,6 @@ export function startBackground() {
 		const message: ToContent = { type: "TOGGLE_CARD" };
 		// Unsupported pages have no content-script listener.
 		const tabId = tab.id;
-		Effect.runCallback(
-			browserOperation("tabs.sendMessage", () =>
-				browser.tabs.sendMessage(tabId, message),
-			).pipe(Effect.ignore),
-		);
+		Effect.runCallback(sendTabMessage(tabId, message).pipe(Effect.ignore));
 	});
 }

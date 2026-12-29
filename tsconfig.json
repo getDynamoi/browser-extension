@@ -44,7 +44,8 @@
 					"unnecessaryFailYieldableError": "error",
 					"unnecessaryPipeChain": "error"
 				},
-				"allowedUnstableApis": ["effect/ui", "effect/http"]
+				"allowedExperimentalApis": ["effect/ui"],
+				"allowedUnstableApis": ["effect/http"]
 			}
 		],
 		"strict": true,
